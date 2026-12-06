@@ -1,0 +1,8 @@
+@import '@fontsource-variable/onest';
+@import '@fontsource-variable/jetbrains-mono';
+
+:root {
+  --v-font-body: 'Onest Variable', system-ui, sans-serif;
+  --v-font-heading: 'Onest Variable', system-ui, sans-serif;
+  --pf-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
