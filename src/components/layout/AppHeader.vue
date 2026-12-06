@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { useDisplay } from 'vuetify'
+import { iconGithub } from '@/icons'
+import AppLogo from './AppLogo.vue'
+import LanguageMenu from './LanguageMenu.vue'
+
+const { xs } = useDisplay()
+
+const REPO_URL = 'https://github.com/it2konst/pixel-forge'
+</script>
+
+<template>
+  <v-app-bar density="compact" flat border="b" color="surface">
+    <div class="d-flex align-center ga-2" :class="xs ? 'px-2' : 'px-3'">
+      <AppLogo />
+      <span class="app-title">{{ $t('app.name') }}</span>
+    </div>
+
+    <v-spacer />
+
+    <v-btn
+      v-if="!xs"
+      :href="REPO_URL"
+      target="_blank"
+      rel="noopener"
+      :icon="iconGithub"
+      :aria-label="$t('header.source')"
+      size="small"
+    />
+    <LanguageMenu />
+  </v-app-bar>
+</template>
+
+<style scoped>
+.app-title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+</style>

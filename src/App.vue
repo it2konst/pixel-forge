@@ -1,7 +1,15 @@
+<script setup lang="ts">
+import { useLocaleSync } from '@/composables/useLocale'
+import AppHeader from '@/components/layout/AppHeader.vue'
+
+useLocaleSync()
+</script>
+
 <template>
   <v-app>
+    <AppHeader />
     <v-main>
-      <h1 class="pa-4">pixel-forge</h1>
+      <p class="pa-4">{{ $t('app.tagline') }}</p>
     </v-main>
   </v-app>
 </template>
