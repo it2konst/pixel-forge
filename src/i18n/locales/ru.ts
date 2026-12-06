@@ -7,6 +7,12 @@ export default {
     name: 'pixel-forge',
     tagline: 'Умный оптимизатор изображений в браузере',
   },
+  theme: {
+    label: 'Тема',
+    light: 'Светлая',
+    dark: 'Тёмная',
+    system: 'Системная',
+  },
   header: {
     source: 'Исходный код на GitHub',
   },

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useThemeSync } from '@/composables/useThemeMode'
 import { useLocaleSync } from '@/composables/useLocale'
 import AppHeader from '@/components/layout/AppHeader.vue'
 
+useThemeSync()
 useLocaleSync()
 </script>
 

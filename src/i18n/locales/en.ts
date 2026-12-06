@@ -6,6 +6,12 @@ export default {
     name: 'pixel-forge',
     tagline: 'Smart image optimizer in your browser',
   },
+  theme: {
+    label: 'Theme',
+    light: 'Light',
+    dark: 'Dark',
+    system: 'System',
+  },
   header: {
     source: 'Source code on GitHub',
   },

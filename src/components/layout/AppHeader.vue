@@ -3,6 +3,7 @@ import { useDisplay } from 'vuetify'
 import { iconGithub } from '@/icons'
 import AppLogo from './AppLogo.vue'
 import LanguageMenu from './LanguageMenu.vue'
+import ThemeMenu from './ThemeMenu.vue'
 
 const { xs } = useDisplay()
 
@@ -28,6 +29,7 @@ const REPO_URL = 'https://github.com/it2konst/pixel-forge'
       size="small"
     />
     <LanguageMenu />
+    <ThemeMenu />
   </v-app-bar>
 </template>
 
