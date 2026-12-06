@@ -18,4 +18,56 @@ export default {
   language: {
     label: 'Language',
   },
+  settings: {
+    title: 'Settings',
+    formats: 'Output formats',
+    quality: 'Quality',
+  },
+  formats: {
+    avif: {
+      name: 'AVIF',
+      hint: 'The smallest files. Every current browser shows them.',
+    },
+    webp: {
+      name: 'WebP',
+      hint: 'Small files and a safe fallback for older browsers.',
+    },
+    jpeg: {
+      name: 'JPEG',
+      hint: 'For photos. Opens anywhere, even in email.',
+    },
+    png: {
+      name: 'PNG',
+      hint: 'Lossless, for screenshots and graphics.',
+    },
+    note: 'Each image is saved in every format you pick. At least one stays on.',
+  },
+  quality: {
+    high: {
+      name: 'Visually lossless',
+      hint: 'No visible difference from the original, even side by side.',
+    },
+    balanced: {
+      name: 'Balanced',
+      hint: 'Tiny differences only up close, much smaller files.',
+    },
+    small: {
+      name: 'Smallest',
+      hint: 'As light as possible while the picture still looks clean.',
+    },
+    manual: {
+      name: 'Manual',
+      hint: 'Set the encoder quality yourself.',
+    },
+    value: 'Encoder quality',
+  },
+  intake: {
+    title: 'Drop images here',
+    or: 'or',
+    choose: 'Choose images',
+    hint: '{formats}, up to {max} each. You can add many at once.',
+  },
+  summary: {
+    private: 'Images never leave your device',
+  },
 }

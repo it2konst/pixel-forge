@@ -4,6 +4,11 @@
  */
 export {
   mdiCheck as iconCheck,
+  mdiFileImageOutline as iconFormats,
   mdiGithub as iconGithub,
+  mdiImagePlusOutline as iconAddImages,
+  mdiShieldLockOutline as iconPrivate,
   mdiTranslate as iconLanguage,
+  mdiTuneVariant as iconSettings,
+  mdiTuneVerticalVariant as iconQuality,
 } from '@mdi/js'

@@ -1,6 +1,7 @@
 import { createI18n } from 'vue-i18n'
 import en from './locales/en'
 import ru from './locales/ru'
+import { russianPlural } from './plural'
 
 /** English is the source of truth; other locales must match its shape. */
 export type Messages = typeof en
@@ -43,4 +44,5 @@ export const i18n = createI18n<[Messages], string, false>({
   locale: detectLocale(),
   fallbackLocale: 'en',
   messages: { en, ru },
+  pluralRules: { ru: russianPlural },
 })

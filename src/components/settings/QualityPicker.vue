@@ -1,0 +1,75 @@
+<script setup lang="ts">
+import { storeToRefs } from 'pinia'
+import { QUALITY_TARGETS } from '@/settings/options'
+import { useSettingsStore } from '@/stores/settings'
+
+const { target, manualQuality } = storeToRefs(useSettingsStore())
+</script>
+
+<template>
+  <v-radio-group
+    v-model="target"
+    density="compact"
+    color="primary"
+    hide-details
+    :aria-label="$t('settings.quality')"
+  >
+    <v-radio v-for="t in QUALITY_TARGETS" :key="t" :value="t" class="quality-option">
+      <template #label>
+        <span class="option">
+          <span class="option__title">{{ $t(`quality.${t}.name`) }}</span>
+          <span class="option__hint">{{ $t(`quality.${t}.hint`) }}</span>
+        </span>
+      </template>
+    </v-radio>
+  </v-radio-group>
+
+  <v-slider
+    v-if="target === 'manual'"
+    v-model="manualQuality"
+    :min="1"
+    :max="100"
+    :step="1"
+    color="primary"
+    density="compact"
+    hide-details
+    class="mt-2"
+    :aria-label="$t('quality.value')"
+  >
+    <template #append>
+      <span class="value">{{ manualQuality }}</span>
+    </template>
+  </v-slider>
+</template>
+
+<style scoped>
+.quality-option :deep(.v-selection-control) {
+  align-items: flex-start;
+}
+.quality-option {
+  align-items: flex-start;
+  min-height: 0;
+  padding-block: 4px;
+}
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+  line-height: 1.3;
+}
+.option__title {
+  font-weight: 600;
+  color: rgb(var(--v-theme-on-surface));
+}
+.option__hint {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.value {
+  min-width: 3ch;
+  text-align: end;
+  font-family: var(--pf-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+</style>

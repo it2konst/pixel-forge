@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
-import { iconGithub } from '@/icons'
+import { iconGithub, iconSettings } from '@/icons'
+import { useUiStore } from '@/stores/ui'
 import AppLogo from './AppLogo.vue'
 import LanguageMenu from './LanguageMenu.vue'
 import ThemeMenu from './ThemeMenu.vue'
 
-const { xs } = useDisplay()
+const ui = useUiStore()
+const { smAndDown, xs } = useDisplay()
 
 const REPO_URL = 'https://github.com/it2konst/pixel-forge'
 </script>
@@ -30,6 +32,14 @@ const REPO_URL = 'https://github.com/it2konst/pixel-forge'
     />
     <LanguageMenu />
     <ThemeMenu />
+    <v-btn
+      v-if="smAndDown"
+      :icon="iconSettings"
+      :aria-label="$t('settings.title')"
+      :active="ui.settingsOpen"
+      size="small"
+      @click="ui.settingsOpen = !ui.settingsOpen"
+    />
   </v-app-bar>
 </template>
 
