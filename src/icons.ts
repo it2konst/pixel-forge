@@ -4,9 +4,12 @@
  */
 export {
   mdiCheck as iconCheck,
+  mdiClose as iconRemove,
+  mdiDeleteSweepOutline as iconClear,
   mdiFileImageOutline as iconFormats,
   mdiGithub as iconGithub,
   mdiImagePlusOutline as iconAddImages,
+  mdiPlus as iconAdd,
   mdiShieldLockOutline as iconPrivate,
   mdiTranslate as iconLanguage,
   mdiTuneVariant as iconSettings,

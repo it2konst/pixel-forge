@@ -66,8 +66,31 @@ export default {
     or: 'or',
     choose: 'Choose images',
     hint: '{formats}, up to {max} each. You can add many at once.',
+    dropTitle: 'Drop to add the images',
+    dropHint: 'They stay on your device',
+    skipped: {
+      message: 'Skipped {list}.',
+      svg: '{n} SVG file | {n} SVG files',
+      type: '{n} unsupported file | {n} unsupported files',
+      size: '{n} file over {max} | {n} files over {max}',
+      duplicate: '{n} already in the list | {n} already in the list',
+      svgHint: 'For SVG, try svg-forge.',
+    },
+  },
+  images: {
+    title: 'Images',
+    add: 'Add',
+    clear: 'Clear list',
+    remove: 'Remove {name}',
+    status: {
+      waiting: 'Waiting',
+    },
   },
   summary: {
+    total: '{n} image, {size} | {n} images, {size}',
     private: 'Images never leave your device',
+  },
+  notice: {
+    close: 'Close',
   },
 }

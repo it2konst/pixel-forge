@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import { useDisplay } from 'vuetify'
 import { iconPrivate } from '@/icons'
+
+/** `busy`: the bar shows totals, which need the room on phones. */
+defineProps<{ busy?: boolean }>()
+
+const { xs } = useDisplay()
 </script>
 
 <template>
   <v-footer app height="32" color="surface" border="t" class="summary-bar">
     <slot />
     <v-spacer />
-    <span class="private">
+    <span v-if="!(xs && busy)" class="private">
       <v-icon :icon="iconPrivate" size="14" />
       {{ $t('summary.private') }}
     </span>

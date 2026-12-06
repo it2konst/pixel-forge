@@ -1,26 +1,41 @@
 <script setup lang="ts">
 import { useThemeSync } from '@/composables/useThemeMode'
 import { useLocaleSync } from '@/composables/useLocale'
+import { useImageIntake } from '@/composables/useImageIntake'
+import { useFileDrop } from '@/composables/useFileDrop'
+import { useImagesStore } from '@/stores/images'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import SummaryBar from '@/components/layout/SummaryBar.vue'
+import TotalSize from '@/components/layout/TotalSize.vue'
 import SettingsPanel from '@/components/settings/SettingsPanel.vue'
 import DropZone from '@/components/images/DropZone.vue'
+import ImageList from '@/components/images/ImageList.vue'
+import AppNotice from '@/components/feedback/AppNotice.vue'
+import DropOverlay from '@/components/feedback/DropOverlay.vue'
 
 useThemeSync()
 useLocaleSync()
+const images = useImagesStore()
+const intake = useImageIntake()
+const { dragging } = useFileDrop()
 </script>
 
 <template>
   <v-app>
     <!-- Order matters: header and summary bar span the full width, the panel fits between. -->
     <AppHeader />
-    <SummaryBar />
+    <SummaryBar :busy="images.items.length > 0">
+      <TotalSize v-if="images.items.length" />
+    </SummaryBar>
     <SettingsPanel />
     <v-main class="app-main">
-      <div class="app-main__empty">
-        <DropZone />
+      <ImageList v-if="images.items.length" @pick="intake.pick" />
+      <div v-else class="app-main__empty">
+        <DropZone @pick="intake.pick" />
       </div>
     </v-main>
+    <AppNotice />
+    <DropOverlay :active="dragging" />
   </v-app>
 </template>
 
