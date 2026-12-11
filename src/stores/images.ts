@@ -1,8 +1,23 @@
 import { defineStore } from 'pinia'
 import { computed, markRaw, shallowRef } from 'vue'
 import { fileKey, inputFormat, sortIncoming, type Sorted } from '@/images/accept'
+import { OUTPUT_FORMATS, type OutputFormat } from '@/settings/options'
+import type { EncodeErrorCode } from '@/worker/protocol'
 
-export type ImageStatus = 'waiting'
+export type ImageStatus = 'waiting' | 'working' | 'done' | 'error'
+
+/** One compressed version of an image. */
+export interface OutputResult {
+  format: OutputFormat
+  blob: Blob
+  size: number
+  /** blob: URL for downloading; revoked when the result goes away. */
+  url: string
+  /** The encoder quality used, or null for PNG. */
+  quality: number | null
+  /** Encoding time in milliseconds. */
+  ms: number
+}
 
 export interface ImageItem {
   id: number
@@ -15,12 +30,28 @@ export interface ImageItem {
   /** blob: URL for the thumbnail; revoked when the item goes away. */
   url: string
   status: ImageStatus
+  /** Known once the worker has decoded the image. */
+  width?: number
+  height?: number
+  /** In the order of the output formats. */
+  results: readonly OutputResult[]
+  /** The format being encoded right now. */
+  encoding?: OutputFormat
+  error?: EncodeErrorCode
+  /** The format that failed, when the error is about one. */
+  errorFormat?: OutputFormat
+  /** Fingerprint of the settings the results were made with (see jobsKey). */
+  settingsKey?: string
+}
+
+const revokeResults = (item: ImageItem) => {
+  for (const result of item.results) URL.revokeObjectURL(result.url)
 }
 
 /** The images the user added, in the order they came. */
 export const useImagesStore = defineStore('images', () => {
   // Items are replaced, never mutated in place, so a shallow ref is enough
-  // and the File objects stay out of Vue's reactivity.
+  // and the File and Blob objects stay out of Vue's reactivity.
   const items = shallowRef<readonly ImageItem[]>([])
   let nextId = 1
 
@@ -32,14 +63,15 @@ export const useImagesStore = defineStore('images', () => {
       items.value = [
         ...items.value,
         ...sorted.accepted.map((file) =>
-          markRaw({
+          markRaw<ImageItem>({
             id: nextId++,
             file,
             name: file.name,
             size: file.size,
             format: inputFormat(file) ?? '',
             url: URL.createObjectURL(file),
-            status: 'waiting' as const,
+            status: 'waiting',
+            results: [],
           }),
         ),
       ]
@@ -47,17 +79,58 @@ export const useImagesStore = defineStore('images', () => {
     return sorted
   }
 
+  /** Replaces one item with a changed copy. Does nothing if it was removed meanwhile. */
+  function patch(id: number, change: (item: ImageItem) => Partial<ImageItem>) {
+    items.value = items.value.map((item) =>
+      item.id === id ? markRaw({ ...item, ...change(item) }) : item,
+    )
+  }
+
+  /** Stores a finished result. Returns false if the image is gone. */
+  function addResult(id: number, result: Omit<OutputResult, 'url'>): boolean {
+    if (!items.value.some((item) => item.id === id)) return false
+    const full: OutputResult = { ...result, url: URL.createObjectURL(result.blob) }
+    const order = (r: OutputResult) => OUTPUT_FORMATS.indexOf(r.format)
+    patch(id, (item) => ({
+      results: [...item.results.filter((r) => r.format !== result.format), full].sort(
+        (a, b) => order(a) - order(b),
+      ),
+    }))
+    return true
+  }
+
+  /** Throws away the results of these images and puts them back in the queue. */
+  function requeue(ids: readonly number[]) {
+    const set = new Set(ids)
+    items.value = items.value.map((item) => {
+      if (!set.has(item.id) || item.status === 'working') return item
+      revokeResults(item)
+      return markRaw<ImageItem>({
+        ...item,
+        status: 'waiting',
+        results: [],
+        error: undefined,
+        errorFormat: undefined,
+        settingsKey: undefined,
+      })
+    })
+  }
+
   function remove(id: number) {
     const item = items.value.find((i) => i.id === id)
     if (!item) return
     URL.revokeObjectURL(item.url)
+    revokeResults(item)
     items.value = items.value.filter((i) => i.id !== id)
   }
 
   function clear() {
-    for (const item of items.value) URL.revokeObjectURL(item.url)
+    for (const item of items.value) {
+      URL.revokeObjectURL(item.url)
+      revokeResults(item)
+    }
     items.value = []
   }
 
-  return { items, totalBytes, add, remove, clear }
+  return { items, totalBytes, add, patch, addResult, requeue, remove, clear }
 })

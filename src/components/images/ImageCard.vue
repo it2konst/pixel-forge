@@ -1,27 +1,38 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { iconRemove } from '@/icons'
+import { iconBroken, iconRemove } from '@/icons'
 import { formatBytes } from '@/images/format'
 import type { ImageItem } from '@/stores/images'
+import ImageResults from './ImageResults.vue'
 
 const props = defineProps<{ item: ImageItem }>()
 defineEmits<{ remove: [] }>()
 
 const { locale } = useI18n()
-const size = computed(() => formatBytes(props.item.size, locale.value))
+
+/** The browser could not show the file; the card then shows an icon instead. */
+const broken = ref(false)
+const meta = computed(() => {
+  const { format, width, height, size } = props.item
+  const parts = [format]
+  if (width && height) parts.push(`${width}\u00D7${height}`)
+  parts.push(formatBytes(size, locale.value))
+  return parts.join(' · ')
+})
 </script>
 
 <template>
   <article class="image-card">
     <div class="image-card__preview">
       <!-- The name is right below, so the picture itself needs no alt text. -->
-      <img :src="item.url" alt="" loading="lazy" decoding="async" />
+      <v-icon v-if="broken" :icon="iconBroken" size="40" class="image-card__broken" />
+      <img v-else :src="item.url" alt="" loading="lazy" decoding="async" @error="broken = true" />
     </div>
     <div class="image-card__body">
       <div class="image-card__text">
         <h2 class="image-card__name" :title="item.name">{{ item.name }}</h2>
-        <p class="image-card__meta">{{ item.format }} · {{ size }}</p>
+        <p class="image-card__meta">{{ meta }}</p>
       </div>
       <v-btn
         :icon="iconRemove"
@@ -32,9 +43,7 @@ const size = computed(() => formatBytes(props.item.size, locale.value))
         @click="$emit('remove')"
       />
     </div>
-    <div class="image-card__status">
-      <v-chip size="small" variant="tonal" label>{{ $t(`images.status.${item.status}`) }}</v-chip>
-    </div>
+    <ImageResults :item="item" class="image-card__results" />
   </article>
 </template>
 
@@ -66,6 +75,12 @@ const size = computed(() => formatBytes(props.item.size, locale.value))
   height: 100%;
   object-fit: contain;
 }
+.image-card__broken {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  opacity: 0.5;
+}
 .image-card__body {
   display: flex;
   align-items: flex-start;
@@ -94,8 +109,8 @@ const size = computed(() => formatBytes(props.item.size, locale.value))
 .image-card__remove {
   margin-top: -4px;
 }
-.image-card__status {
+.image-card__results {
   margin-top: auto;
-  padding: 8px 12px 12px;
+  padding: 6px 6px 10px 12px;
 }
 </style>

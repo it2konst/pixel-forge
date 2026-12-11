@@ -60,6 +60,7 @@ export default {
       hint: 'Set the encoder quality yourself.',
     },
     value: 'Encoder quality',
+    pngNote: 'PNG is lossless, so quality does not apply to it.',
   },
   intake: {
     title: 'Drop images here',
@@ -84,6 +85,25 @@ export default {
     remove: 'Remove {name}',
     status: {
       waiting: 'Waiting',
+    },
+    stale:
+      'Settings changed. {n} image was compressed with the old ones. | Settings changed. {n} images were compressed with the old ones.',
+    redo: 'Compress again',
+  },
+  results: {
+    title: 'Compressed versions',
+    decoding: 'Reading the image…',
+    encoding: 'Encoding {format}…',
+    quality: 'quality {q}',
+    lossless: 'lossless',
+    grew: 'Larger than the original',
+    download: 'Download {name}, {size}',
+    error: {
+      decode: 'Could not read the image: the file is damaged or the browser cannot open it.',
+      'too-large': 'Too large: over 40 megapixels.',
+      encode: 'Could not compress the image.',
+      encodeFormat: 'Could not compress to {format}.',
+      crashed: 'The browser ran out of memory. Try a smaller image.',
     },
   },
   summary: {

@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia'
 import { QUALITY_TARGETS } from '@/settings/options'
 import { useSettingsStore } from '@/stores/settings'
 
-const { target, manualQuality } = storeToRefs(useSettingsStore())
+const { target, manualQuality, formats } = storeToRefs(useSettingsStore())
 </script>
 
 <template>
@@ -40,6 +40,8 @@ const { target, manualQuality } = storeToRefs(useSettingsStore())
       <span class="value">{{ manualQuality }}</span>
     </template>
   </v-slider>
+
+  <p v-if="formats.includes('png')" class="note">{{ $t('quality.pngNote') }}</p>
 </template>
 
 <style scoped>
@@ -63,6 +65,11 @@ const { target, manualQuality } = storeToRefs(useSettingsStore())
   color: rgb(var(--v-theme-on-surface));
 }
 .option__hint {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.note {
+  margin-top: 8px;
   font-size: 0.8125rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

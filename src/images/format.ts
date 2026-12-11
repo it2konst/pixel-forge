@@ -23,3 +23,30 @@ export function formatBytes(bytes: number, locale: string): string {
   // Keep "50 MB" on one line.
   return text.replace(/ /g, '\u00A0')
 }
+
+/**
+ * How much a file changed, as a percentage: "−82%" for a result five times
+ * smaller, "+12%" for one that grew. `ratio` is new size / old size.
+ */
+export function formatChange(ratio: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    style: 'percent',
+    signDisplay: 'exceptZero',
+    maximumFractionDigits: 0,
+  })
+    .format(ratio - 1)
+    .replace('-', '−')
+}
+
+/** "0.98 s" or "240 ms". */
+export function formatDuration(ms: number, locale: string): string {
+  const seconds = ms >= 1000
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: seconds ? 'second' : 'millisecond',
+    unitDisplay: 'short',
+    maximumFractionDigits: seconds ? 1 : 0,
+  })
+    .format(seconds ? ms / 1000 : ms)
+    .replace(/ /g, ' ')
+}

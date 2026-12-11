@@ -3,6 +3,7 @@ import { useThemeSync } from '@/composables/useThemeMode'
 import { useLocaleSync } from '@/composables/useLocale'
 import { useImageIntake } from '@/composables/useImageIntake'
 import { useFileDrop } from '@/composables/useFileDrop'
+import { useCompression } from '@/composables/useCompression'
 import { useImagesStore } from '@/stores/images'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import SummaryBar from '@/components/layout/SummaryBar.vue'
@@ -18,6 +19,7 @@ useLocaleSync()
 const images = useImagesStore()
 const intake = useImageIntake()
 const { dragging } = useFileDrop()
+useCompression()
 </script>
 
 <template>
