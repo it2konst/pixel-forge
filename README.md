@@ -10,7 +10,7 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 
 ![pixel-forge in light and dark themes](docs/screenshots/overview.png)
 
-> **Work in progress.** The app shell is ready: adding images, the settings panel, themes and languages. Compression arrives in the next stage of the [roadmap](#roadmap).
+> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. Quality goals use fixed presets for now; the before and after comparison and the smart quality search arrive in the next stages of the [roadmap](#roadmap).
 
 ## Features
 
@@ -19,8 +19,14 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 - Add images with the file picker or by dropping them anywhere in the window, many at once
 - JPEG, PNG, WebP, AVIF, GIF and BMP up to 50 MB each; anything else is skipped with a short note that says why (SVG points to svg-forge)
 - A card for every image: preview over a checkerboard, so transparency is visible, format and size; the bottom bar shows the total
-- Output formats: AVIF, WebP, JPEG and PNG, any combination
-- Quality goal: visually lossless, balanced, smallest, or a manual encoder quality
+- Compression with the WebAssembly codecs from Squoosh (libavif, libwebp, MozJPEG, Oxipng) in a Web Worker, so the page never freezes
+- Output formats: AVIF, WebP, JPEG and PNG, any combination; every image is saved in each one
+- Quality goal: visually lossless, balanced, smallest, or a manual encoder quality. For now the goals map to tuned presets per codec
+- A row per format on every card: new size and change against the original (green when smaller, amber when it grew), the smallest one highlighted; the row downloads the file under the right name, and its tooltip shows the quality and encoding time
+- Images are compressed one by one as soon as they are added; the card says which format is being encoded
+- After a settings change, a note offers to compress the finished images again
+- Clear messages for files that cannot be read, images over 40 megapixels and encoder crashes
+- Transparent images saved as JPEG get a white background instead of a black one
 - Settings are kept between visits
 - Light, dark and system themes. The chrome is neutral grey so it does not tint the images you compare; no pure white or black, every accent passes WCAG AA
 - English and Russian interface, including proper Russian plurals; the browser language is picked on the first visit
@@ -29,10 +35,9 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 
 **Planned**
 
-- Encoding with WebAssembly codecs from Squoosh (libavif, libwebp, MozJPEG, Oxipng) in Web Workers
 - Before and after comparison with a slider, shared zoom and pan
 - Smart quality: a binary search over the encoder quality, measured with SSIM against the original
-- Batches: a pool of workers, progress for every file, cancel, total savings, download as ZIP
+- Batches: a pool of workers so several images compress at once, progress, cancel, total savings, download as ZIP
 - Responsive sizes: several widths per image, ready `<picture>` markup with `srcset`, `sizes`, `width` and `height`, and a blurred placeholder (LQIP)
 - Paste from the clipboard, drop folders, keyboard shortcuts, metadata removal
 - Offline support and install as an app (PWA)
@@ -40,25 +45,35 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 ## Privacy and security
 
 - Everything happens in the browser: no server, no accounts, no analytics, no cookies.
-- Your images are read from your disk into the page and nowhere else. Previews use local `blob:` URLs, released when an image is removed.
+- Your images are read from your disk into the page and nowhere else. Decoding and encoding run in a Web Worker on your device. Previews and results use local `blob:` URLs, released when an image is removed.
 - Only the settings, theme and language are kept, in `localStorage`.
 - `v-html` is forbidden by the lint config, so file names are never injected as raw HTML.
-- The deployed site sends a strict CSP: scripts, fonts and connections are limited to its own origin.
+- The deployed site sends a strict CSP: scripts, fonts and connections are limited to its own origin. The only addition is `'wasm-unsafe-eval'`, which lets the browser compile the codecs' WebAssembly and still forbids `eval` in JavaScript.
 
 ## Tech stack
 
-| Area      | Choice                                                |
-| --------- | ----------------------------------------------------- |
-| Framework | Vue 3 (Composition API, `<script setup>`), TypeScript |
-| Build     | Vite                                                  |
-| UI        | Vuetify 4, Material Design Icons as SVG paths         |
-| State     | Pinia, VueUse                                         |
-| i18n      | vue-i18n, connected to Vuetify through its adapter    |
-| Fonts     | Onest and JetBrains Mono, self-hosted via Fontsource  |
-| Quality   | ESLint (flat config), Prettier, vue-tsc               |
-| Tests     | Vitest, GitHub Actions CI                             |
-| Packages  | pnpm                                                  |
-| Hosting   | Vercel                                                |
+| Area      | Choice                                                      |
+| --------- | ----------------------------------------------------------- |
+| Framework | Vue 3 (Composition API, `<script setup>`), TypeScript       |
+| Build     | Vite                                                        |
+| UI        | Vuetify 4, Material Design Icons as SVG paths               |
+| Codecs    | jSquash (libavif, libwebp, MozJPEG, Oxipng) in a Web Worker |
+| State     | Pinia, VueUse                                               |
+| i18n      | vue-i18n, connected to Vuetify through its adapter          |
+| Fonts     | Onest and JetBrains Mono, self-hosted via Fontsource        |
+| Quality   | ESLint (flat config), Prettier, vue-tsc                     |
+| Tests     | Vitest, GitHub Actions CI                                   |
+| Packages  | pnpm                                                        |
+| Hosting   | Vercel                                                      |
+
+## How compression works
+
+1. The image goes to a Web Worker, which decodes it with the browser's own decoder (`createImageBitmap`, with EXIF rotation applied) into RGBA pixels.
+2. For each picked format the worker loads its codec on first use and encodes the pixels. AVIF is the heaviest download (about 1.1 MB gzipped), so it is fetched only if AVIF is on.
+3. Each result is sent back as soon as it is ready, transferred rather than copied, and becomes a download link.
+4. The settings used are remembered with the results as a short fingerprint such as `avif:55,webp:78`. When the settings change, images made with other ones are offered for compressing again.
+
+The codecs run single-threaded. Threads would need `SharedArrayBuffer`, which needs a cross-origin isolated page; that is a possible improvement for a later stage.
 
 ## Getting started
 
@@ -87,9 +102,14 @@ pnpm dev
 
 The logic lives in plain TypeScript modules, so it is tested without a browser:
 
+- the real codecs, run in Node: every format writes a valid file, lower quality gives smaller files, transparent images work, the input pixels are left alone
+- flattening transparency onto white for JPEG, including a real `ImageData`, whose fields are getters
+- quality presets per codec, output file names
+- jobs and the settings fingerprint: unused settings do not mark results as outdated
+- the images store: result order, replacing a result, ignoring results for removed images, putting images back in the queue
 - output formats: canonical order, saved values that are broken or out of date, the last format cannot be turned off
 - incoming files: accepted formats by MIME type and extension, why a file is skipped, duplicates in the list and within one drop
-- file sizes in English and Russian, without a line break between the number and the unit
+- file sizes, size changes with a real minus sign and durations in English and Russian, without a line break between the number and the unit
 - Russian plural forms (1 файл, 2 файла, 5 файлов, 11 файлов, 21 файл)
 - messages: the same keys and placeholders in both languages, the right number of plural forms, no long dashes
 - the language picked on the first visit
@@ -100,25 +120,28 @@ CI runs lint, the format check, the tests and the production build on every push
 
 ```text
 src/
+  codecs/        codec calls, quality presets, output names, JPEG flattening
   components/
     feedback/    notices, the overlay shown while dragging files
-    images/      drop zone, image list and cards
+    images/      drop zone, image list, cards and their results
     layout/      header, logo, theme and language menus, bottom bar
     settings/    settings panel: output formats and quality
-  composables/   theme and language sync, adding files, window-wide drop
+  composables/   theme and language sync, adding files, window-wide drop, the compression queue
+  compress/      jobs for the current settings and their fingerprint
   i18n/          vue-i18n setup, EN/RU messages, Russian plural rules
-  images/        which files are accepted, file sizes for people
+  images/        which files are accepted, sizes, changes and durations for people
   plugins/       Vuetify setup
   settings/      output formats and quality goals
   stores/        Pinia: images, settings, preferences, notices, UI
   theme/         light and dark palettes
+  worker/        the encoding worker, its messages and the page-side client
   icons.ts       every icon the app uses, in one place
 ```
 
 ## Roadmap
 
 1. ~~Project shell: adding images, settings panel, themes, EN/RU, tests and CI~~ ✓
-2. Encoding one image: jSquash codecs in a Web Worker, AVIF, WebP, JPEG and PNG with manual settings, size before and after
+2. ~~Compression: jSquash codecs in a Web Worker, AVIF, WebP, JPEG and PNG with presets or manual quality, size before and after~~ ✓
 3. Before and after comparison: slider, shared zoom and pan, 100% view
 4. Smart quality: SSIM in TypeScript, a binary search on a scaled-down copy, quality goals
 5. Batches: a pool of workers, queue, progress, cancel, total savings, ZIP download
