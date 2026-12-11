@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes } from '../format'
+import { formatBytes, formatChange, formatDuration } from '../format'
 
 const NBSP = ' '
 const plain = (text: string) => text.replaceAll(NBSP, ' ')
@@ -29,5 +29,29 @@ describe('file sizes', () => {
 
   it('treats negative sizes as zero', () => {
     expect(plain(formatBytes(-5, 'en'))).toBe('0 byte')
+  })
+})
+
+describe('size changes', () => {
+  it('shows savings with a real minus sign', () => {
+    expect(formatChange(0.18, 'en')).toBe('−82%')
+    expect(plain(formatChange(0.18, 'ru'))).toBe('−82 %')
+  })
+
+  it('shows growth with a plus', () => {
+    expect(formatChange(1.12, 'en')).toBe('+12%')
+  })
+
+  it('shows no sign when nothing changed', () => {
+    expect(formatChange(1, 'en')).toBe('0%')
+    expect(formatChange(1.001, 'en')).toBe('0%')
+  })
+})
+
+describe('durations', () => {
+  it('uses milliseconds below a second and seconds above', () => {
+    expect(plain(formatDuration(240, 'en'))).toBe('240 ms')
+    expect(plain(formatDuration(1450, 'en'))).toBe('1.5 sec')
+    expect(plain(formatDuration(2000, 'ru'))).toBe('2 с')
   })
 })
