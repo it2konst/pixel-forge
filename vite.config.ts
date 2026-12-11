@@ -11,6 +11,15 @@ export default defineConfig({
     // Tree-shakes Vuetify: only components that are actually used get bundled.
     vuetify({ autoImport: true }),
   ],
+  // The codecs load their .wasm with `new URL(..., import.meta.url)`, which
+  // breaks if Vite pre-bundles them, and they split into chunks inside the
+  // worker, which needs ES module workers.
+  optimizeDeps: {
+    exclude: ['@jsquash/avif', '@jsquash/jpeg', '@jsquash/oxipng', '@jsquash/webp'],
+  },
+  worker: {
+    format: 'es',
+  },
   build: {
     // Small font subsets would be inlined as data: URIs, which the strict
     // CSP (font-src 'self') blocks. Keep fonts as real files.
