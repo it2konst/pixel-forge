@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
+import { useEventListener } from '@vueuse/core'
 import { iconFormats, iconQuality } from '@/icons'
 import { useUiStore } from '@/stores/ui'
 import PanelSection from './PanelSection.vue'
@@ -14,6 +15,11 @@ const { smAndDown } = useDisplay()
 const open = computed({
   get: () => !smAndDown.value || ui.settingsOpen,
   set: (value) => (ui.settingsOpen = value),
+})
+
+// The drawer covers the page on phones; Esc closes it, like a dialog.
+useEventListener(document, 'keydown', (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && smAndDown.value && ui.settingsOpen) ui.settingsOpen = false
 })
 </script>
 
