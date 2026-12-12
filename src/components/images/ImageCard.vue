@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { iconBroken, iconRemove } from '@/icons'
+import { iconBroken, iconCompare, iconRemove } from '@/icons'
 import { formatBytes } from '@/images/format'
 import type { ImageItem } from '@/stores/images'
+import { useUiStore } from '@/stores/ui'
 import ImageResults from './ImageResults.vue'
 
 const props = defineProps<{ item: ImageItem }>()
 defineEmits<{ remove: [] }>()
 
 const { locale } = useI18n()
+const ui = useUiStore()
+
+/** Once there is a result, the preview opens the comparison view. */
+const comparable = computed(() => props.item.results.length > 0 && !!props.item.width)
 
 /** The browser could not show the file; the card then shows an icon instead. */
 const broken = ref(false)
@@ -24,11 +29,21 @@ const meta = computed(() => {
 
 <template>
   <article class="image-card">
-    <div class="image-card__preview">
+    <component
+      :is="comparable ? 'button' : 'div'"
+      class="image-card__preview"
+      :type="comparable ? 'button' : undefined"
+      :aria-label="comparable ? $t('compare.open', { name: item.name }) : undefined"
+      @click="comparable && ui.openCompare(item.id)"
+    >
       <!-- The name is right below, so the picture itself needs no alt text. -->
       <v-icon v-if="broken" :icon="iconBroken" size="40" class="image-card__broken" />
       <img v-else :src="item.url" alt="" loading="lazy" decoding="async" @error="broken = true" />
-    </div>
+      <span v-if="comparable" class="image-card__hint" aria-hidden="true">
+        <v-icon :icon="iconCompare" size="18" />
+        {{ $t('compare.hint') }}
+      </span>
+    </component>
     <div class="image-card__body">
       <div class="image-card__text">
         <h2 class="image-card__name" :title="item.name">{{ item.name }}</h2>
@@ -66,6 +81,42 @@ const meta = computed(() => {
       rgb(var(--v-theme-checker-a)) 0% 50%
     )
     0 0 / 16px 16px;
+}
+button.image-card__preview {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  cursor: zoom-in;
+}
+button.image-card__preview:focus-visible {
+  outline: 3px solid rgb(var(--v-theme-primary));
+  outline-offset: -3px;
+}
+.image-card__hint {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 999px;
+  background: rgba(20, 21, 23, 0.72);
+  color: #f2f2f3;
+  font-size: 0.75rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.image-card__preview:hover .image-card__hint,
+.image-card__preview:focus-visible .image-card__hint {
+  opacity: 1;
+}
+/* Touch screens have no hover: keep the hint visible. */
+@media (hover: none) {
+  .image-card__hint {
+    opacity: 1;
+  }
 }
 /* Out of the flow, so a tall image cannot stretch the card. */
 .image-card__preview img {

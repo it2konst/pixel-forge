@@ -1,9 +1,23 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import type { OutputFormat } from '@/settings/options'
 
 export const useUiStore = defineStore('ui', () => {
   /** Only matters on narrow screens, where the settings panel is a drawer. */
   const settingsOpen = ref(false)
 
-  return { settingsOpen }
+  /** The image open in the comparison view, if any, and the version shown. */
+  const compareId = ref<number | null>(null)
+  const compareFormat = ref<OutputFormat | null>(null)
+
+  function openCompare(id: number, format: OutputFormat | null = null) {
+    compareId.value = id
+    compareFormat.value = format
+  }
+
+  function closeCompare() {
+    compareId.value = null
+  }
+
+  return { settingsOpen, compareId, compareFormat, openCompare, closeCompare }
 })
