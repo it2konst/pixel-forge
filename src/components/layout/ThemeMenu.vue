@@ -8,7 +8,7 @@ const { mode, icon, modes } = useThemeMode()
 <template>
   <v-menu location="bottom end">
     <template #activator="{ props: menu }">
-      <v-tooltip :text="$t('theme.label')">
+      <v-tooltip :text="$t('theme.label')" :aria-label="$t('theme.label')">
         <template #activator="{ props: tooltip }">
           <v-btn
             v-bind="{ ...menu, ...tooltip }"

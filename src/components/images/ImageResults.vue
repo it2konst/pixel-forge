@@ -52,8 +52,9 @@ const errorText = computed(() => {
           :download="row.name"
           class="results__link"
           :title="`${row.details}${row.grew ? ` · ${$t('results.grew')}` : ''}`"
-          :aria-label="$t('results.download', { name: row.name, size: row.sizeText })"
         >
+          <!-- Read as "Download AVIF 2.3 kB −96%": the visible text stays part of the name. -->
+          <span class="d-sr-only">{{ $t('results.download') }}</span>
           <span class="results__format">{{ row.label }}</span>
           <span class="results__size">{{ row.sizeText }}</span>
           <span class="results__change" :class="row.grew ? 'text-warning' : 'text-success'">{{

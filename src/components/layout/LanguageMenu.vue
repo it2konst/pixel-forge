@@ -8,7 +8,7 @@ const { locale, locales, names } = useLocale()
 <template>
   <v-menu location="bottom end">
     <template #activator="{ props: menu }">
-      <v-tooltip :text="$t('language.label')">
+      <v-tooltip :text="$t('language.label')" :aria-label="$t('language.label')">
         <template #activator="{ props: tooltip }">
           <v-btn
             v-bind="{ ...menu, ...tooltip }"

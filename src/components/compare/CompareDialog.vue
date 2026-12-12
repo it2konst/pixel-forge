@@ -25,6 +25,8 @@ const { t, locale } = useI18n()
 const { xs } = useDisplay()
 
 const stage = ref<InstanceType<typeof CompareStage>>()
+/** Focus goes back here when the view closes: usually the card that opened it. */
+let opener: HTMLElement | null = null
 const scale = ref(1)
 const split = ref(0.5)
 
@@ -39,6 +41,15 @@ const open = computed({
   set: (value) => {
     if (!value) ui.closeCompare()
   },
+})
+
+watch(open, (value) => {
+  if (value) {
+    opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  } else if (opener?.isConnected) {
+    // After the dialog's own focus handling, which would send it to <body>.
+    requestAnimationFrame(() => opener?.focus())
+  }
 })
 
 // The image lost its results (compressed again) or was removed: nothing to show.
@@ -107,16 +118,22 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <v-dialog v-model="open" fullscreen :scrim="false" transition="fade-transition">
+  <v-dialog
+    v-model="open"
+    fullscreen
+    :scrim="false"
+    transition="fade-transition"
+    aria-labelledby="compare-title"
+  >
     <v-card v-if="item && result && info" class="compare" color="surface">
-      <header class="compare__bar compare__bar--top">
+      <div class="compare__bar compare__bar--top">
         <v-btn
           :icon="iconClose"
           :aria-label="$t('compare.close')"
           size="small"
           @click="ui.closeCompare()"
         />
-        <h2 class="compare__title">
+        <h2 id="compare-title" class="compare__title">
           <span class="compare__name" :title="item.name">{{ item.name }}</span>
           <span v-if="comparable.length > 1" class="compare__count">
             {{ $t('compare.count', { n: position, total: comparable.length }) }}
@@ -132,7 +149,7 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
           />
           <v-btn :icon="iconNext" :aria-label="$t('compare.next')" size="small" @click="go(1)" />
         </template>
-      </header>
+      </div>
 
       <div class="compare__main">
         <CompareStage
@@ -159,11 +176,10 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
           <v-btn
             class="compare__percent"
             size="small"
-            :aria-label="$t('compare.actualSize')"
             :title="$t('compare.actualSize')"
             @click="stage?.actualSize()"
           >
-            {{ zoomText }}
+            {{ zoomText }}<span class="d-sr-only">: {{ $t('compare.actualSize') }}</span>
           </v-btn>
           <v-btn
             :icon="iconZoomIn"
@@ -181,7 +197,7 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
         </div>
       </div>
 
-      <footer class="compare__bar compare__bar--bottom">
+      <div class="compare__bar compare__bar--bottom">
         <p v-if="!xs" class="compare__side">
           <span class="compare__label">{{ $t('compare.original') }}</span>
           <span class="compare__value">{{ info.original }}</span>
@@ -218,7 +234,7 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
             {{ $t('compare.download') }}
           </v-btn>
         </p>
-      </footer>
+      </div>
     </v-card>
   </v-dialog>
 </template>

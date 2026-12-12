@@ -97,7 +97,7 @@ export default {
     quality: 'quality {q}',
     lossless: 'lossless',
     grew: 'Larger than the original',
-    download: 'Download {name}, {size}',
+    download: 'Download',
     error: {
       decode: 'Could not read the image: the file is damaged or the browser cannot open it.',
       'too-large': 'Too large: over 40 megapixels.',
