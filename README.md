@@ -10,7 +10,7 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 
 ![pixel-forge in light and dark themes](docs/screenshots/overview.png)
 
-> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. Quality goals use fixed presets for now; the before and after comparison and the smart quality search arrive in the next stages of the [roadmap](#roadmap).
+> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. A full-screen view compares every result with the original. Quality goals use fixed presets for now; the smart quality search arrives in the next stage of the [roadmap](#roadmap).
 
 ## Features
 
@@ -31,11 +31,15 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 - Light, dark and system themes. The chrome is neutral grey so it does not tint the images you compare; no pure white or black, every accent passes WCAG AA
 - English and Russian interface, including proper Russian plurals; the browser language is picked on the first visit
 - Responsive down to phone width: on narrow screens the settings panel becomes a drawer
+- A full-screen comparison: the original and a compressed version split by a divider you drag or move with the keyboard, zoom up to 1600% with the wheel, a pinch or buttons, pan by dragging, one click to 100% or to fit. Both halves always zoom and pan together, and from 200% pixels are drawn crisp, where artefacts show
+- Switch between the compressed versions and flip through images without leaving the comparison; the chosen format is kept, so like is compared with like
+- Checked with axe: no WCAG issues in either theme; focus returns to the card after the comparison closes
 - Strict Content-Security-Policy on deploy
+
+![Comparing an AVIF with the original at 400%](docs/screenshots/compare.png)
 
 **Planned**
 
-- Before and after comparison with a slider, shared zoom and pan
 - Smart quality: a binary search over the encoder quality, measured with SSIM against the original
 - Batches: a pool of workers so several images compress at once, progress, cancel, total savings, download as ZIP
 - Responsive sizes: several widths per image, ready `<picture>` markup with `srcset`, `sizes`, `width` and `height`, and a blurred placeholder (LQIP)
@@ -75,6 +79,21 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 
 The codecs run single-threaded. Threads would need `SharedArrayBuffer`, which needs a cross-origin isolated page; that is a possible improvement for a later stage.
 
+## Keyboard
+
+In the comparison view:
+
+| Keys                   | Action                                                                  |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `←` `→`                | Previous or next image                                                  |
+| `←` `→` on the divider | Move the divider by 1% (`Shift` for 10%), `Home` and `End` to the edges |
+| `+` `-`                | Zoom in or out                                                          |
+| `1`                    | Actual size (100%)                                                      |
+| `0`                    | Fit to screen                                                           |
+| `Esc`                  | Close                                                                   |
+
+Double click zooms to 100% at that spot, and back to fit.
+
 ## Getting started
 
 Requires Node.js 22.15 or newer and pnpm 10.
@@ -107,6 +126,8 @@ The logic lives in plain TypeScript modules, so it is tested without a browser:
 - quality presets per codec, output file names
 - jobs and the settings fingerprint: unused settings do not mark results as outdated
 - the images store: result order, replacing a result, ignoring results for removed images, putting images back in the queue
+- the comparison view's geometry: fitting without enlarging small images, zooming so the pixel under the cursor stays put, panning that never opens a gap, zoom levels, wheel deltas from mice and trackpads
+- which version to show and flipping through images with wrap-around
 - output formats: canonical order, saved values that are broken or out of date, the last format cannot be turned off
 - incoming files: accepted formats by MIME type and extension, why a file is skipped, duplicates in the list and within one drop
 - file sizes, size changes with a real minus sign and durations in English and Russian, without a line break between the number and the unit
@@ -121,7 +142,9 @@ CI runs lint, the format check, the tests and the production build on every push
 ```text
 src/
   codecs/        codec calls, quality presets, output names, JPEG flattening
+  compare/       zoom and pan geometry, picking the version to show
   components/
+    compare/     the comparison view and its stage with the divider
     feedback/    notices, the overlay shown while dragging files
     images/      drop zone, image list, cards and their results
     layout/      header, logo, theme and language menus, bottom bar
@@ -142,7 +165,7 @@ src/
 
 1. ~~Project shell: adding images, settings panel, themes, EN/RU, tests and CI~~ ✓
 2. ~~Compression: jSquash codecs in a Web Worker, AVIF, WebP, JPEG and PNG with presets or manual quality, size before and after~~ ✓
-3. Before and after comparison: slider, shared zoom and pan, 100% view
+3. ~~Before and after comparison: slider, shared zoom and pan, 100% view~~ ✓
 4. Smart quality: SSIM in TypeScript, a binary search on a scaled-down copy, quality goals
 5. Batches: a pool of workers, queue, progress, cancel, total savings, ZIP download
 6. Ready for the web: several widths, `<picture>` markup, `width` and `height`, LQIP
