@@ -10,7 +10,7 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 
 ![pixel-forge in light and dark themes](docs/screenshots/overview.png)
 
-> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. A full-screen view compares every result with the original. Quality goals use fixed presets for now; the smart quality search arrives in the next stage of the [roadmap](#roadmap).
+> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. The quality is found for every image and format by measuring SSIM, and a full-screen view compares each result with the original. Batches with several images at once arrive in the next stage of the [roadmap](#roadmap).
 
 ## Features
 
@@ -21,7 +21,8 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 - A card for every image: preview over a checkerboard, so transparency is visible, format and size; the bottom bar shows the total
 - Compression with the WebAssembly codecs from Squoosh (libavif, libwebp, MozJPEG, Oxipng) in a Web Worker, so the page never freezes
 - Output formats: AVIF, WebP, JPEG and PNG, any combination; every image is saved in each one
-- Quality goal: visually lossless, balanced, smallest, or a manual encoder quality. For now the goals map to tuned presets per codec
+- Quality goal: visually lossless, balanced or smallest. For every image and format pixel-forge searches for the lowest encoder quality whose result still meets the goal, measured by SSIM against the original; or set the encoder quality yourself
+- While searching, the card shows the quality being tried; each result says which quality was found, in how many tries and its SSIM
 - A row per format on every card: new size and change against the original (green when smaller, amber when it grew), the smallest one highlighted; the row downloads the file under the right name, and its tooltip shows the quality and encoding time
 - Images are compressed one by one as soon as they are added; the card says which format is being encoded
 - After a settings change, a note offers to compress the finished images again
@@ -75,7 +76,33 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 1. The image goes to a Web Worker, which decodes it with the browser's own decoder (`createImageBitmap`, with EXIF rotation applied) into RGBA pixels.
 2. For each picked format the worker loads its codec on first use and encodes the pixels. AVIF is the heaviest download (about 1.1 MB gzipped), so it is fetched only if AVIF is on.
 3. Each result is sent back as soon as it is ready, transferred rather than copied, and becomes a download link.
-4. The settings used are remembered with the results as a short fingerprint such as `avif:55,webp:78`. When the settings change, images made with other ones are offered for compressing again.
+4. The settings used are remembered with the results as a short fingerprint such as `avif:balanced,webp:78`. When the settings change, images made with other ones are offered for compressing again.
+
+## How the quality is found
+
+One quality number does not fit all images: for the balanced goal, JPEG needed quality 58 on the Hubble deep field and 88 on a photo of coffee, and AVIF 26 on a UI screenshot but 60 on a photo of a rocket. So pixel-forge measures each image.
+
+1. **A sample.** Small images are used whole. From large ones, four 384 × 384 tiles are cut at full resolution from the middle of each quadrant. A scaled-down copy would be cheaper but would mislead: shrinking changes the detail the encoder works on.
+2. **A probe.** The sample is encoded at some quality, decoded back by the browser (exactly as visitors will see it) and compared with the original by SSIM.
+3. **A search.** A binary search starting from the codec's typical quality for the goal finds the lowest quality that still passes, usually in 4 to 6 probes. The answer is always a quality that was actually measured as passing. Interpolating between scores was tried and measured: it saved under half a probe on average and made the worst case worse, so it was dropped.
+4. **The file.** The whole image is encoded at that quality. For a small image the probe's file is the result.
+
+The SSIM here is adjusted for judging compression:
+
+- Luma and both colour planes count, 80/10/10, so colour bleeding at edges lowers the score.
+- Colour is compared at half size, as the eye sees it and as 4:2:0 codecs store it. Compared pixel by pixel, WebP could not pass on some photos even at quality 95.
+- Flat areas are left out. On screenshots they drowned out the damage around text: JPEG at quality 26 passed as "visually lossless".
+- JPEG is compared with the original flattened onto white, the way JPEG itself is saved.
+
+| Goal              | SSIM    | On photos, roughly                          |
+| ----------------- | ------- | ------------------------------------------- |
+| Visually lossless | ≥ 0.975 | JPEG 90 to 95, WebP 85 to 90, AVIF 70 to 75 |
+| Balanced          | ≥ 0.955 | JPEG 75 to 90, WebP 65 to 85, AVIF 50 to 60 |
+| Smallest          | ≥ 0.930 | JPEG 50 to 85, WebP 40 to 75, AVIF 40 to 55 |
+
+The goals were calibrated with the real codecs at every quality from 20 to 95 on photos (coffee, a cat, a motorcycle, a rocket, the Hubble deep field), a UI screenshot, a logo and a flat illustration. Screenshots and graphics pass at much lower qualities, which is the point of measuring.
+
+The search costs time. In tests AVIF, the slowest codec, took 1 to 4 seconds per photo of under 0.4 megapixels and about 10 seconds for a 7.8-megapixel image, search and final encode included; WebP and JPEG are several times faster.
 
 The codecs run single-threaded. Threads would need `SharedArrayBuffer`, which needs a cross-origin isolated page; that is a possible improvement for a later stage.
 
@@ -123,6 +150,10 @@ The logic lives in plain TypeScript modules, so it is tested without a browser:
 
 - the real codecs, run in Node: every format writes a valid file, lower quality gives smaller files, transparent images work, the input pixels are left alone
 - flattening transparency onto white for JPEG, including a real `ImageData`, whose fields are getters
+- SSIM: identical images score 1, noise and blur lower it, colour damage and transparency changes count, half-size colour (4:2:0) is forgiven, large flat areas do not hide damaged detail, a reused reference gives the same answer
+- the quality search: the exact lowest passing quality, few probes, no repeated probes, bumps in the curve, nothing or everything passing
+- the search with the real codecs in Node: the answer passes and one quality lower fails, a stricter goal needs more quality, JPEG on a transparent image
+- the sample: small images whole, four non-overlapping full-resolution tiles from large ones, exact pixel copies
 - quality presets per codec, output file names
 - jobs and the settings fingerprint: unused settings do not mark results as outdated
 - the images store: result order, replacing a result, ignoring results for removed images, putting images back in the queue
@@ -143,6 +174,7 @@ CI runs lint, the format check, the tests and the production build on every push
 src/
   codecs/        codec calls, quality presets, output names, JPEG flattening
   compare/       zoom and pan geometry, picking the version to show
+  quality/       SSIM, the sample, the quality search and the goals
   components/
     compare/     the comparison view and its stage with the divider
     feedback/    notices, the overlay shown while dragging files
@@ -166,7 +198,7 @@ src/
 1. ~~Project shell: adding images, settings panel, themes, EN/RU, tests and CI~~ ✓
 2. ~~Compression: jSquash codecs in a Web Worker, AVIF, WebP, JPEG and PNG with presets or manual quality, size before and after~~ ✓
 3. ~~Before and after comparison: slider, shared zoom and pan, 100% view~~ ✓
-4. Smart quality: SSIM in TypeScript, a binary search on a scaled-down copy, quality goals
+4. ~~Smart quality: SSIM in TypeScript, a binary search on a full-resolution sample, quality goals~~ ✓
 5. Batches: a pool of workers, queue, progress, cancel, total savings, ZIP download
 6. Ready for the web: several widths, `<picture>` markup, `width` and `height`, LQIP
 7. Convenience: paste from the clipboard, drop folders, shortcuts, metadata removal with correct rotation
