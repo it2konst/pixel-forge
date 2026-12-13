@@ -45,10 +45,10 @@ const { target, manualQuality, formats } = storeToRefs(useSettingsStore())
 </template>
 
 <style scoped>
-.quality-option :deep(.v-selection-control) {
-  align-items: flex-start;
-}
 .quality-option {
+  /* The group shares its height equally by default, which pushed a short
+     option's text down below its radio. Size each to its own text instead. */
+  flex: 0 0 auto;
   align-items: flex-start;
   min-height: 0;
   padding-block: 4px;
