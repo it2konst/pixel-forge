@@ -22,7 +22,10 @@ export function useCompression() {
         images.patch(id, () => ({ width: message.width, height: message.height }))
         break
       case 'started':
-        images.patch(id, () => ({ encoding: message.format }))
+        images.patch(id, () => ({ encoding: message.format, probe: undefined }))
+        break
+      case 'probe':
+        images.patch(id, () => ({ probe: { quality: message.quality, score: message.score } }))
         break
       case 'result': {
         const blob = new Blob([message.buffer], { type: FORMAT_INFO[message.format].mime })
@@ -31,17 +34,20 @@ export function useCompression() {
           blob,
           size: blob.size,
           quality: message.quality,
+          score: message.score,
+          probes: message.probes,
           ms: message.ms,
         })
         break
       }
       case 'done':
-        images.patch(id, () => ({ status: 'done', encoding: undefined }))
+        images.patch(id, () => ({ status: 'done', encoding: undefined, probe: undefined }))
         break
       case 'error':
         images.patch(id, () => ({
           status: 'error',
           encoding: undefined,
+          probe: undefined,
           error: message.code,
           errorFormat: message.format,
         }))

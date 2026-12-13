@@ -50,3 +50,9 @@ export function formatDuration(ms: number, locale: string): string {
     .format(seconds ? ms / 1000 : ms)
     .replace(/ /g, ' ')
 }
+
+/** An SSIM score with three decimals: "0.957", "0,957". */
+export const formatScore = (score: number, locale: string): string =>
+  new Intl.NumberFormat(locale, { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(
+    score,
+  )

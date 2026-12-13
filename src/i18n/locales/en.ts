@@ -61,6 +61,8 @@ export default {
     },
     value: 'Encoder quality',
     pngNote: 'PNG is lossless, so quality does not apply to it.',
+    searchNote:
+      'The quality is found for each image and format: the image (or four full-resolution tiles of a large one) is compressed at different qualities and compared with the original by SSIM.',
   },
   intake: {
     title: 'Drop images here',
@@ -95,6 +97,9 @@ export default {
     decoding: 'Reading the image…',
     encoding: 'Encoding {format}…',
     quality: 'quality {q}',
+    found:
+      'quality {q}, found in {n} try, SSIM {score} | quality {q}, found in {n} tries, SSIM {score}',
+    searching: '{format}: trying quality {q}…',
     lossless: 'lossless',
     grew: 'Larger than the original',
     download: 'Download',

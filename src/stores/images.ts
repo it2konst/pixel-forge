@@ -15,7 +15,11 @@ export interface OutputResult {
   url: string
   /** The encoder quality used, or null for PNG. */
   quality: number | null
-  /** Encoding time in milliseconds. */
+  /** SSIM on the sample when the quality was searched for, else null. */
+  score: number | null
+  /** Qualities the search tried; 0 when there was no search. */
+  probes: number
+  /** Time for the search and the final encode, in milliseconds. */
   ms: number
 }
 
@@ -37,6 +41,8 @@ export interface ImageItem {
   results: readonly OutputResult[]
   /** The format being encoded right now. */
   encoding?: OutputFormat
+  /** The last quality the search tried for that format, and its score. */
+  probe?: { quality: number; score: number }
   error?: EncodeErrorCode
   /** The format that failed, when the error is about one. */
   errorFormat?: OutputFormat

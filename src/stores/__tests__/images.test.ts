@@ -10,6 +10,8 @@ const result = (format: 'avif' | 'webp' | 'jpeg' | 'png', size = 10) => ({
   blob: new Blob([new Uint8Array(size)]),
   size,
   quality: format === 'png' ? null : 50,
+  score: null,
+  probes: 0,
   ms: 5,
 })
 

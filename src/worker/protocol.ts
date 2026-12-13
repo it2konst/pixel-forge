@@ -1,9 +1,15 @@
+import type { SmartTarget } from '@/quality/targets'
 import type { OutputFormat } from '@/settings/options'
 
-/** One output to make: a format and the quality to use (null for PNG). */
+/**
+ * One output to make. With a `target`, the worker searches for the lowest
+ * quality that meets it, starting from `quality`. Without one, `quality` is
+ * used as is (null for PNG, which is lossless).
+ */
 export interface EncodeJob {
   format: OutputFormat
   quality: number | null
+  target?: SmartTarget
 }
 
 /** Page → worker: compress one image into every listed format. */
@@ -15,17 +21,25 @@ export interface EncodeRequest {
 
 export type EncodeErrorCode = 'decode' | 'too-large' | 'encode' | 'crashed'
 
-/** Worker → page, in this order: decoded, then a started/result pair per job, then done. */
+/**
+ * Worker → page, in this order: decoded; for each job started, any number
+ * of probes while searching, then its result; finally done.
+ */
 export type EncodeMessage =
   | { type: 'decoded'; id: number; width: number; height: number }
   | { type: 'started'; id: number; format: OutputFormat }
+  | { type: 'probe'; id: number; format: OutputFormat; quality: number; score: number }
   | {
       type: 'result'
       id: number
       format: OutputFormat
       quality: number | null
       buffer: ArrayBuffer
-      /** Encoding time in milliseconds. */
+      /** SSIM measured on the sample when the quality was searched for. */
+      score: number | null
+      /** How many qualities the search tried; 0 when there was no search. */
+      probes: number
+      /** Time for the search and the final encode, in milliseconds. */
       ms: number
     }
   | { type: 'done'; id: number }

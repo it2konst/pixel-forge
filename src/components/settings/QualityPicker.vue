@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
+import { useI18n } from 'vue-i18n'
+import { formatScore } from '@/images/format'
+import { TARGET_SCORES, isSmartTarget } from '@/quality/targets'
 import { QUALITY_TARGETS } from '@/settings/options'
 import { useSettingsStore } from '@/stores/settings'
 
 const { target, manualQuality, formats } = storeToRefs(useSettingsStore())
+const { locale } = useI18n()
 </script>
 
 <template>
@@ -19,6 +23,9 @@ const { target, manualQuality, formats } = storeToRefs(useSettingsStore())
         <span class="option">
           <span class="option__title">{{ $t(`quality.${t}.name`) }}</span>
           <span class="option__hint">{{ $t(`quality.${t}.hint`) }}</span>
+          <span v-if="isSmartTarget(t)" class="option__score">
+            SSIM ≥ {{ formatScore(TARGET_SCORES[t], locale) }}
+          </span>
         </span>
       </template>
     </v-radio>
@@ -41,6 +48,7 @@ const { target, manualQuality, formats } = storeToRefs(useSettingsStore())
     </template>
   </v-slider>
 
+  <p v-if="isSmartTarget(target)" class="note">{{ $t('quality.searchNote') }}</p>
   <p v-if="formats.includes('png')" class="note">{{ $t('quality.pngNote') }}</p>
 </template>
 
@@ -63,6 +71,11 @@ const { target, manualQuality, formats } = storeToRefs(useSettingsStore())
 .option__title {
   font-weight: 600;
   color: rgb(var(--v-theme-on-surface));
+}
+.option__score {
+  font-family: var(--pf-font-mono);
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 .option__hint {
   font-size: 0.8125rem;

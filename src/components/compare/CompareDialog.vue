@@ -14,7 +14,7 @@ import {
 } from '@/icons'
 import { FORMAT_INFO, outputName } from '@/codecs/formats'
 import { neighbour, pickResult } from '@/compare/pick'
-import { formatBytes, formatChange } from '@/images/format'
+import { formatBytes, formatChange, formatScore } from '@/images/format'
 import { useImagesStore } from '@/stores/images'
 import { useUiStore } from '@/stores/ui'
 import CompareStage from './CompareStage.vue'
@@ -73,6 +73,7 @@ const info = computed(() => {
       size(r.size),
       formatChange(r.size / i.size, locale.value),
       r.quality === null ? t('results.lossless') : t('results.quality', { q: r.quality }),
+      ...(r.score === null ? [] : [`SSIM ${formatScore(r.score, locale.value)}`]),
     ].join(' · '),
     grew: r.size > i.size,
     download: outputName(i.name, r.format),

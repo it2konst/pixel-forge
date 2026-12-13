@@ -3,22 +3,26 @@ import { PRESETS } from '@/codecs/presets'
 import { jobsFor, jobsKey } from '../jobs'
 
 describe('jobs', () => {
-  it('makes one job per format, with each codec on its own scale', () => {
+  it('asks lossy formats to search for the goal, starting from their preset', () => {
     expect(jobsFor(['avif', 'webp', 'png'], 'balanced', 75)).toEqual([
-      { format: 'avif', quality: PRESETS.avif.balanced },
-      { format: 'webp', quality: PRESETS.webp.balanced },
+      { format: 'avif', quality: PRESETS.avif.balanced, target: 'balanced' },
+      { format: 'webp', quality: PRESETS.webp.balanced, target: 'balanced' },
       { format: 'png', quality: null },
     ])
   })
 
-  it('uses the manual quality for every lossy format', () => {
-    expect(jobsFor(['avif', 'jpeg'], 'manual', 42).map((j) => j.quality)).toEqual([42, 42])
+  it('uses the manual quality as is, with no search', () => {
+    expect(jobsFor(['avif', 'jpeg'], 'manual', 42)).toEqual([
+      { format: 'avif', quality: 42 },
+      { format: 'jpeg', quality: 42 },
+    ])
   })
 })
 
 describe('settings fingerprint', () => {
-  it('lists formats and qualities', () => {
+  it('lists formats with their goal or quality', () => {
     expect(jobsKey(jobsFor(['avif', 'png'], 'manual', 60))).toBe('avif:60,png:-')
+    expect(jobsKey(jobsFor(['avif', 'webp'], 'high', 60))).toBe('avif:high,webp:high')
   })
 
   it('changes when anything that affects the files changes', () => {
@@ -35,8 +39,9 @@ describe('settings fingerprint', () => {
     expect(jobsKey(jobsFor(['png'], 'high', 75))).toBe(jobsKey(jobsFor(['png'], 'small', 75)))
   })
 
-  it('matches when manual lands on a preset number', () => {
-    const preset = jobsKey(jobsFor(['avif'], 'balanced', 75))
-    expect(jobsKey(jobsFor(['avif'], 'manual', PRESETS.avif.balanced))).toBe(preset)
+  it('tells a goal from a manual number that happens to equal its preset', () => {
+    // The goal searches per image, so its results differ from a fixed number.
+    const goal = jobsKey(jobsFor(['avif'], 'balanced', 75))
+    expect(jobsKey(jobsFor(['avif'], 'manual', PRESETS.avif.balanced))).not.toBe(goal)
   })
 })

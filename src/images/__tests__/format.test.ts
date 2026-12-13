@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, formatChange, formatDuration } from '../format'
+import { formatBytes, formatChange, formatDuration, formatScore } from '../format'
 
 const NBSP = ' '
 const plain = (text: string) => text.replaceAll(NBSP, ' ')
@@ -53,5 +53,13 @@ describe('durations', () => {
     expect(plain(formatDuration(240, 'en'))).toBe('240 ms')
     expect(plain(formatDuration(1450, 'en'))).toBe('1.5 sec')
     expect(plain(formatDuration(2000, 'ru'))).toBe('2 с')
+  })
+})
+
+describe('SSIM scores', () => {
+  it('always shows three decimals, in the local style', () => {
+    expect(formatScore(0.955, 'en')).toBe('0.955')
+    expect(formatScore(0.93, 'ru')).toBe('0,930')
+    expect(formatScore(0.99987, 'en')).toBe('1.000')
   })
 })

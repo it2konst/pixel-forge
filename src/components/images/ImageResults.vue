@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { iconDownload } from '@/icons'
 import { FORMAT_INFO, outputName } from '@/codecs/formats'
-import { formatBytes, formatChange, formatDuration } from '@/images/format'
+import { formatBytes, formatChange, formatDuration, formatScore } from '@/images/format'
 import type { ImageItem } from '@/stores/images'
 
 const props = defineProps<{ item: ImageItem }>()
@@ -25,11 +25,31 @@ const rows = computed(() => {
       details: [
         result.quality === null
           ? t('results.lossless')
-          : t('results.quality', { q: result.quality }),
+          : result.score === null
+            ? t('results.quality', { q: result.quality })
+            : t(
+                'results.found',
+                {
+                  q: result.quality,
+                  score: formatScore(result.score, locale.value),
+                  n: result.probes,
+                },
+                result.probes,
+              ),
         formatDuration(result.ms, locale.value),
       ].join(' · '),
     }
   })
+})
+
+/** "Encoding AVIF…", or while searching "AVIF: trying quality 58…". */
+const progress = computed(() => {
+  const { encoding, probe } = props.item
+  if (!encoding) return t('results.decoding')
+  const format = FORMAT_INFO[encoding].label
+  return probe
+    ? t('results.searching', { format, q: probe.quality })
+    : t('results.encoding', { format })
 })
 
 const errorText = computed(() => {
@@ -67,11 +87,7 @@ const errorText = computed(() => {
 
     <p v-if="item.status === 'working'" class="results__progress" role="status">
       <v-progress-circular indeterminate size="14" width="2" color="primary" />
-      {{
-        item.encoding
-          ? $t('results.encoding', { format: FORMAT_INFO[item.encoding].label })
-          : $t('results.decoding')
-      }}
+      {{ progress }}
     </p>
     <v-chip v-else-if="item.status === 'waiting'" size="small" variant="tonal" label>
       {{ $t('images.status.waiting') }}
