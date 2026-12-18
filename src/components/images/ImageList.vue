@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { useDisplay } from 'vuetify'
-import { iconAdd, iconClear, iconRedo } from '@/icons'
 import { computed } from 'vue'
+import { useDisplay } from 'vuetify'
+import { iconAdd, iconClear, iconPause, iconRedo, iconResume, iconZip } from '@/icons'
+import { batchProgress } from '@/batch/progress'
+import { useZipDownload } from '@/composables/useZipDownload'
+import { useBatchStore } from '@/stores/batch'
 import { useImagesStore } from '@/stores/images'
 import { useSettingsStore } from '@/stores/settings'
 import ImageCard from './ImageCard.vue'
@@ -10,7 +13,14 @@ defineEmits<{ pick: [] }>()
 
 const images = useImagesStore()
 const settings = useSettingsStore()
-const { xs } = useDisplay()
+const batch = useBatchStore()
+const zip = useZipDownload()
+const { xs, smAndDown } = useDisplay()
+
+const progress = computed(() => batchProgress(images.items))
+/** Something is left to compress, so pausing makes sense. */
+const pending = computed(() => progress.value.finished < progress.value.total)
+const hasResults = computed(() => images.items.some((i) => i.status === 'done' && i.results.length))
 
 /**
  * Finished images whose results came from settings that have changed since.
@@ -36,7 +46,55 @@ const stale = computed(() =>
         <span class="image-list__count">{{ images.items.length }}</span>
       </h1>
       <v-spacer />
-      <v-btn :prepend-icon="iconAdd" color="primary" variant="tonal" @click="$emit('pick')">
+      <!-- Labels collapse to icons on narrow screens; the name stays for screen readers. -->
+      <template v-if="pending || batch.paused">
+        <v-btn
+          v-if="smAndDown"
+          :icon="batch.paused ? iconResume : iconPause"
+          :aria-label="$t(batch.paused ? 'batch.resume' : 'batch.pause')"
+          :aria-pressed="batch.paused"
+          :title="batch.paused ? undefined : $t('batch.pauseHint')"
+          @click="batch.paused = !batch.paused"
+        />
+        <v-btn
+          v-else
+          :prepend-icon="batch.paused ? iconResume : iconPause"
+          :aria-pressed="batch.paused"
+          :title="batch.paused ? undefined : $t('batch.pauseHint')"
+          @click="batch.paused = !batch.paused"
+        >
+          {{ $t(batch.paused ? 'batch.resume' : 'batch.pause') }}
+        </v-btn>
+      </template>
+      <template v-if="hasResults">
+        <v-btn
+          v-if="smAndDown"
+          :icon="iconZip"
+          :aria-label="$t('batch.zip')"
+          :title="$t('batch.zipHint')"
+          :loading="zip.building.value"
+          @click="zip.download()"
+        />
+        <v-btn
+          v-else
+          :prepend-icon="iconZip"
+          :title="$t('batch.zipHint')"
+          :loading="zip.building.value"
+          @click="zip.download()"
+        >
+          {{ $t('batch.zip') }}
+        </v-btn>
+      </template>
+      <v-btn
+        v-if="xs"
+        :icon="iconAdd"
+        :aria-label="$t('images.add')"
+        :title="$t('images.add')"
+        color="primary"
+        variant="tonal"
+        @click="$emit('pick')"
+      />
+      <v-btn v-else :prepend-icon="iconAdd" color="primary" variant="tonal" @click="$emit('pick')">
         {{ $t('images.add') }}
       </v-btn>
       <v-btn
@@ -49,6 +107,16 @@ const stale = computed(() =>
       <v-btn v-else :prepend-icon="iconClear" @click="images.clear()">
         {{ $t('images.clear') }}
       </v-btn>
+      <v-progress-linear
+        v-if="pending"
+        :model-value="progress.fraction * 100"
+        :indeterminate="false"
+        color="primary"
+        height="3"
+        absolute
+        location="bottom"
+        :aria-label="$t('batch.progress')"
+      />
     </header>
 
     <v-alert
@@ -100,6 +168,7 @@ const stale = computed(() =>
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;

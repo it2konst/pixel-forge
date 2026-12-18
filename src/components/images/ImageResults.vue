@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { iconDownload } from '@/icons'
 import { FORMAT_INFO, outputName } from '@/codecs/formats'
+import { itemProgress } from '@/batch/progress'
 import { formatBytes, formatChange, formatDuration, formatScore } from '@/images/format'
 import type { ImageItem } from '@/stores/images'
 
@@ -89,6 +90,15 @@ const errorText = computed(() => {
       <v-progress-circular indeterminate size="14" width="2" color="primary" />
       {{ progress }}
     </p>
+    <v-progress-linear
+      v-if="item.status === 'working'"
+      :model-value="itemProgress(item) * 100"
+      color="primary"
+      height="3"
+      rounded
+      class="results__bar"
+      :aria-label="$t('batch.progress')"
+    />
     <v-chip v-else-if="item.status === 'waiting'" size="small" variant="tonal" label>
       {{ $t('images.status.waiting') }}
     </v-chip>
@@ -176,6 +186,9 @@ const errorText = computed(() => {
   min-height: 24px;
   font-size: 0.8125rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.results__bar {
+  width: 100%;
 }
 .results__error {
   margin: 0;

@@ -133,7 +133,20 @@ export default {
     formats: 'Сжатая версия',
     download: 'Скачать',
   },
+  batch: {
+    pause: 'Пауза',
+    resume: 'Продолжить',
+    pauseHint: 'Начатые изображения после продолжения сожмутся заново',
+    zip: 'Скачать всё',
+    zipHint: 'Все сжатые файлы одним ZIP-архивом',
+    progress: 'Прогресс',
+  },
   summary: {
+    saved: '{best} ({change}) в лучшем формате',
+    progress: 'готово {n} из {total}',
+    paused: 'пауза',
+    format:
+      '{format}: {size} для {n} изображения | {format}: {size} для {n} изображений | {format}: {size} для {n} изображений',
     total: '{n} изображение, {size} | {n} изображения, {size} | {n} изображений, {size}',
     private: 'Изображения не покидают ваше устройство',
   },

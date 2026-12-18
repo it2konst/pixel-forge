@@ -131,8 +131,20 @@ export default {
     formats: 'Compressed version',
     download: 'Download',
   },
+  batch: {
+    pause: 'Pause',
+    resume: 'Resume',
+    pauseHint: 'Images in progress start over when you resume',
+    zip: 'Download all',
+    zipHint: 'Every compressed file in one ZIP',
+    progress: 'Progress',
+  },
   summary: {
     total: '{n} image, {size} | {n} images, {size}',
+    saved: '{best} ({change}) in the best format',
+    progress: '{n} of {total} done',
+    paused: 'paused',
+    format: '{format}: {size} for {n} image | {format}: {size} for {n} images',
     private: 'Images never leave your device',
   },
   notice: {
