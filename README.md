@@ -10,7 +10,7 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 
 ![pixel-forge in light and dark themes](docs/screenshots/overview.png)
 
-> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. The quality is found for every image and format by measuring SSIM, and a full-screen view compares each result with the original. Batches with several images at once arrive in the next stage of the [roadmap](#roadmap).
+> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. The quality is found for every image and format by measuring SSIM, several images are compressed at once, a full-screen view compares each result with the original, and everything downloads as one ZIP. Ready `<picture>` markup arrives in the next stage of the [roadmap](#roadmap).
 
 ## Features
 
@@ -24,7 +24,11 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 - Quality goal: visually lossless, balanced or smallest. For every image and format pixel-forge searches for the lowest encoder quality whose result still meets the goal, measured by SSIM against the original; or set the encoder quality yourself
 - While searching, the card shows the quality being tried; each result says which quality was found, in how many tries and its SSIM
 - A row per format on every card: new size and change against the original (green when smaller, amber when it grew), the smallest one highlighted; the row downloads the file under the right name, and its tooltip shows the quality and encoding time
-- Images are compressed one by one as soon as they are added; the card says which format is being encoded
+- Several images are compressed at once, one per processor core (leaving one for the page, at most four), as soon as they are added
+- Progress on every card (each format finished and each quality tried moves it) and for the whole batch, with how many are done
+- Pause and resume the queue; removing an image that is being compressed stops its worker at once
+- Savings in the bottom bar: the originals against the smallest result of each image, with a total per format in its tooltip
+- Download all: every result in one ZIP named after the date; names that would collide get a number
 - After a settings change, a note offers to compress the finished images again
 - Clear messages for files that cannot be read, images over 40 megapixels and encoder crashes
 - Transparent images saved as JPEG get a white background instead of a black one
@@ -42,7 +46,6 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 **Planned**
 
 - Smart quality: a binary search over the encoder quality, measured with SSIM against the original
-- Batches: a pool of workers so several images compress at once, progress, cancel, total savings, download as ZIP
 - Responsive sizes: several widths per image, ready `<picture>` markup with `srcset`, `sizes`, `width` and `height`, and a blurred placeholder (LQIP)
 - Paste from the clipboard, drop folders, keyboard shortcuts, metadata removal
 - Offline support and install as an app (PWA)
@@ -72,6 +75,8 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 | Hosting   | Vercel                                                      |
 
 ## How compression works
+
+Images wait in a queue and go to a pool of Web Workers in the order they were added. The pool has one worker per processor core, minus one left for the page, at most four, and fewer on devices that report 4 GB of memory or less, since each worker keeps its own codecs and image. A codec cannot be stopped mid-encode, so pausing or removing an image terminates its worker; the next image gets a fresh one. For each image:
 
 1. The image goes to a Web Worker, which decodes it with the browser's own decoder (`createImageBitmap`, with EXIF rotation applied) into RGBA pixels.
 2. For each picked format the worker loads its codec on first use and encodes the pixels. AVIF is the heaviest download (about 1.1 MB gzipped), so it is fetched only if AVIF is on.
@@ -104,7 +109,7 @@ The goals were calibrated with the real codecs at every quality from 20 to 95 on
 
 The search costs time. In tests AVIF, the slowest codec, took 1 to 4 seconds per photo of under 0.4 megapixels and about 10 seconds for a 7.8-megapixel image, search and final encode included; WebP and JPEG are several times faster.
 
-The codecs run single-threaded. Threads would need `SharedArrayBuffer`, which needs a cross-origin isolated page; that is a possible improvement for a later stage.
+Each codec runs single-threaded; the parallelism comes from the pool. Threads inside a codec would need `SharedArrayBuffer`, which needs a cross-origin isolated page.
 
 ## Keyboard
 
@@ -156,7 +161,8 @@ The logic lives in plain TypeScript modules, so it is tested without a browser:
 - the sample: small images whole, four non-overlapping full-resolution tiles from large ones, exact pixel copies
 - quality presets per codec, output file names
 - jobs and the settings fingerprint: unused settings do not mark results as outdated
-- the images store: result order, replacing a result, ignoring results for removed images, putting images back in the queue
+- the images store: result order, replacing a result, ignoring results for removed images, putting images back in the queue, resetting an image whose work was cancelled
+- the pool size from cores and memory; progress of an image and of the batch; totals per image and per format; the ZIP: unique names regardless of case, files stored byte for byte, its name
 - the comparison view's geometry: fitting without enlarging small images, zooming so the pixel under the cursor stays put, panning that never opens a gap, zoom levels, wheel deltas from mice and trackpads
 - which version to show and flipping through images with wrap-around
 - output formats: canonical order, saved values that are broken or out of date, the last format cannot be turned off
@@ -172,6 +178,7 @@ CI runs lint, the format check, the tests and the production build on every push
 
 ```text
 src/
+  batch/         pool size, progress, totals and the ZIP
   codecs/        codec calls, quality presets, output names, JPEG flattening
   compare/       zoom and pan geometry, picking the version to show
   quality/       SSIM, the sample, the quality search and the goals
@@ -199,7 +206,7 @@ src/
 2. ~~Compression: jSquash codecs in a Web Worker, AVIF, WebP, JPEG and PNG with presets or manual quality, size before and after~~ ✓
 3. ~~Before and after comparison: slider, shared zoom and pan, 100% view~~ ✓
 4. ~~Smart quality: SSIM in TypeScript, a binary search on a full-resolution sample, quality goals~~ ✓
-5. Batches: a pool of workers, queue, progress, cancel, total savings, ZIP download
+5. ~~Batches: a pool of workers, queue, progress, pause, total savings, ZIP download~~ ✓
 6. Ready for the web: several widths, `<picture>` markup, `width` and `height`, LQIP
 7. Convenience: paste from the clipboard, drop folders, shortcuts, metadata removal with correct rotation
 8. PWA and polish: offline, install, "Open with", link preview, accessibility audit, Lighthouse
@@ -207,6 +214,10 @@ src/
 ## Author
 
 Made by [it2konst](https://github.com/it2konst). Issues and suggestions are welcome in [GitHub Issues](https://github.com/it2konst/pixel-forge/issues).
+
+## Credits
+
+The photos in the screenshot: the coffee cup (Rachel Michetti) and Chelsea the cat (Stefan van der Walt), both CC0, and the DSCOVR launch by SpaceX, public domain, all from the scikit-image sample data. The other images are drawn for the tests.
 
 ## License
 
