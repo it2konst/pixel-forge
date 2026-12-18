@@ -79,4 +79,19 @@ describe('images store', () => {
     images.requeue([id])
     expect(images.items[0]!.status).toBe('working')
   })
+
+  it('resets an image whatever its state, dropping partial results', () => {
+    const images = useImagesStore()
+    images.add([image('a.jpg')])
+    const id = images.items[0]!.id
+    images.patch(id, () => ({ status: 'working', jobCount: 2, probeCount: 3, encoding: 'webp' }))
+    images.addResult(id, result('avif'))
+    images.reset(id)
+    expect(images.items[0]).toMatchObject({
+      status: 'waiting',
+      results: [],
+      encoding: undefined,
+      jobCount: undefined,
+    })
+  })
 })

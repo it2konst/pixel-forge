@@ -43,6 +43,10 @@ export interface ImageItem {
   encoding?: OutputFormat
   /** The last quality the search tried for that format, and its score. */
   probe?: { quality: number; score: number }
+  /** Qualities tried so far for the format being encoded, for progress. */
+  probeCount?: number
+  /** How many formats this run makes, for progress. */
+  jobCount?: number
   error?: EncodeErrorCode
   /** The format that failed, when the error is about one. */
   errorFormat?: OutputFormat
@@ -122,6 +126,27 @@ export const useImagesStore = defineStore('images', () => {
     })
   }
 
+  /**
+   * Back to waiting, whatever the state, with any partial results thrown
+   * away: used when work on an image is cancelled.
+   */
+  function reset(id: number) {
+    const item = items.value.find((i) => i.id === id)
+    if (!item) return
+    revokeResults(item)
+    patch(id, () => ({
+      status: 'waiting',
+      results: [],
+      encoding: undefined,
+      probe: undefined,
+      probeCount: undefined,
+      jobCount: undefined,
+      error: undefined,
+      errorFormat: undefined,
+      settingsKey: undefined,
+    }))
+  }
+
   function remove(id: number) {
     const item = items.value.find((i) => i.id === id)
     if (!item) return
@@ -138,5 +163,5 @@ export const useImagesStore = defineStore('images', () => {
     items.value = []
   }
 
-  return { items, totalBytes, add, patch, addResult, requeue, remove, clear }
+  return { items, totalBytes, add, patch, addResult, requeue, reset, remove, clear }
 })

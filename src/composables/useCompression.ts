@@ -1,19 +1,29 @@
 import { onScopeDispose, watch } from 'vue'
 import { FORMAT_INFO } from '@/codecs/formats'
-import { useImagesStore } from '@/stores/images'
+import { poolSize } from '@/batch/pool'
+import { useBatchStore } from '@/stores/batch'
+import { useImagesStore, type ImageItem } from '@/stores/images'
 import { useSettingsStore } from '@/stores/settings'
 import { Encoder } from '@/worker/encoder'
 import type { EncodeMessage } from '@/worker/protocol'
 
 /**
- * Compresses waiting images one at a time, in the order they were added,
- * with the settings of the moment each one starts. Call once, in App.vue.
+ * Compresses waiting images in the order they were added, several at once
+ * (see poolSize), each with the settings of the moment it starts.
+ *
+ * Pausing cancels the images in progress and puts them back in the queue;
+ * removing an image that is being compressed stops its worker at once, so
+ * no core keeps working on something nobody wants. Call once, in App.vue.
  */
 export function useCompression() {
   const images = useImagesStore()
   const settings = useSettingsStore()
-  const encoder = new Encoder()
-  let busy = false
+  const batch = useBatchStore()
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+  const encoders = Array.from(
+    { length: poolSize(navigator.hardwareConcurrency, memory) },
+    () => new Encoder(),
+  )
 
   function apply(message: EncodeMessage) {
     const { id } = message
@@ -22,10 +32,13 @@ export function useCompression() {
         images.patch(id, () => ({ width: message.width, height: message.height }))
         break
       case 'started':
-        images.patch(id, () => ({ encoding: message.format, probe: undefined }))
+        images.patch(id, () => ({ encoding: message.format, probe: undefined, probeCount: 0 }))
         break
       case 'probe':
-        images.patch(id, () => ({ probe: { quality: message.quality, score: message.score } }))
+        images.patch(id, (item) => ({
+          probe: { quality: message.quality, score: message.score },
+          probeCount: (item.probeCount ?? 0) + 1,
+        }))
         break
       case 'result': {
         const blob = new Blob([message.buffer], { type: FORMAT_INFO[message.format].mime })
@@ -55,22 +68,59 @@ export function useCompression() {
     }
   }
 
-  async function next() {
-    if (busy) return
-    const item = images.items.find((i) => i.status === 'waiting')
-    if (!item) return
-
-    busy = true
-    const jobs = settings.jobs
-    images.patch(item.id, () => ({ status: 'working', settingsKey: settings.key }))
-    try {
-      await encoder.run({ id: item.id, file: item.file, jobs: [...jobs] }, apply)
-    } finally {
-      busy = false
-    }
-    void next()
+  async function start(encoder: Encoder, item: ImageItem) {
+    const jobs = [...settings.jobs]
+    images.patch(item.id, () => ({
+      status: 'working',
+      settingsKey: settings.key,
+      jobCount: jobs.length,
+      probeCount: 0,
+    }))
+    const outcome = await encoder.run({ id: item.id, file: item.file, jobs }, apply)
+    // Cancelled: back in the queue (does nothing if the image was removed).
+    if (outcome === 'cancelled') images.reset(item.id)
+    fill()
   }
 
-  watch(() => images.items, next, { immediate: true })
-  onScopeDispose(() => encoder.dispose())
+  /** Gives every idle worker the next waiting image. */
+  function fill() {
+    if (batch.paused) return
+    for (const encoder of encoders) {
+      if (encoder.current !== null) continue
+      const item = images.items.find((i) => i.status === 'waiting')
+      if (!item) return
+      void start(encoder, item)
+    }
+  }
+
+  /** Stops workers whose image is no longer in the list. */
+  function dropOrphans() {
+    const ids = new Set(images.items.map((i) => i.id))
+    for (const encoder of encoders) {
+      if (encoder.current !== null && !ids.has(encoder.current)) encoder.cancel()
+    }
+  }
+
+  watch(
+    () => images.items,
+    () => {
+      dropOrphans()
+      fill()
+    },
+    { immediate: true },
+  )
+
+  watch(
+    () => batch.paused,
+    (paused) => {
+      if (paused) for (const encoder of encoders) encoder.cancel()
+      else fill()
+    },
+  )
+
+  onScopeDispose(() => {
+    for (const encoder of encoders) encoder.dispose()
+  })
+
+  return { workers: encoders.length }
 }
