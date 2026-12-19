@@ -10,7 +10,7 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 
 ![pixel-forge in light and dark themes](docs/screenshots/overview.png)
 
-> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. The quality is found for every image and format by measuring SSIM, several images are compressed at once, a full-screen view compares each result with the original, and everything downloads as one ZIP. Ready `<picture>` markup arrives in the next stage of the [roadmap](#roadmap).
+> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. The quality is found for every image and format by measuring SSIM, several images are compressed at once, a full-screen view compares each result with the original, and every image comes with smaller copies for `srcset` and ready `<picture>` markup. Paste, folders and shortcuts arrive in the next stage of the [roadmap](#roadmap).
 
 ## Features
 
@@ -28,7 +28,10 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 - Progress on every card (each format finished and each quality tried moves it) and for the whole batch, with how many are done
 - Pause and resume the queue; removing an image that is being compressed stops its worker at once
 - Savings in the bottom bar: the originals against the smallest result of each image, with a total per format in its tooltip
-- Download all: every result in one ZIP named after the date; names that would collide get a number
+- Download all: every result in one ZIP named after the date, with an `index.html` that shows each image through its own markup; names that would collide get a number
+- Smaller copies for `srcset`: every format is also saved at the chosen widths (480 to 2560 px) below the image's own, scaled with Lanczos3 in linear light and encoded at the quality found for the full size
+- Ready-to-paste HTML for every image: `<picture>` with a `<source>` per modern format and an `<img>` with the most compatible one, `srcset` and `sizes`, `width` and `height` so nothing jumps, `loading="lazy"`, and the path to the files set in the dialog
+- A blurred placeholder (LQIP) of a few hundred bytes inlined as the image's background while it loads; skipped for transparent images, where it would show through
 - After a settings change, a note offers to compress the finished images again
 - Clear messages for files that cannot be read, images over 40 megapixels and encoder crashes
 - Transparent images saved as JPEG get a white background instead of a black one
@@ -45,8 +48,6 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 
 **Planned**
 
-- Smart quality: a binary search over the encoder quality, measured with SSIM against the original
-- Responsive sizes: several widths per image, ready `<picture>` markup with `srcset`, `sizes`, `width` and `height`, and a blurred placeholder (LQIP)
 - Paste from the clipboard, drop folders, keyboard shortcuts, metadata removal
 - Offline support and install as an app (PWA)
 
@@ -82,6 +83,43 @@ Images wait in a queue and go to a pool of Web Workers in the order they were ad
 2. For each picked format the worker loads its codec on first use and encodes the pixels. AVIF is the heaviest download (about 1.1 MB gzipped), so it is fetched only if AVIF is on.
 3. Each result is sent back as soon as it is ready, transferred rather than copied, and becomes a download link.
 4. The settings used are remembered with the results as a short fingerprint such as `avif:balanced,webp:78`. When the settings change, images made with other ones are offered for compressing again.
+
+## Markup for the web
+
+For an image saved as AVIF, WebP and JPEG with copies at 640 and 1280 pixels, the dialog gives:
+
+```html
+<picture>
+  <source
+    type="image/avif"
+    srcset="/images/photo-640w.avif 640w, /images/photo-1280w.avif 1280w, /images/photo.avif 1600w"
+    sizes="100vw"
+  />
+  <source
+    type="image/webp"
+    srcset="/images/photo-640w.webp 640w, /images/photo-1280w.webp 1280w, /images/photo.webp 1600w"
+    sizes="100vw"
+  />
+  <img
+    src="/images/photo.jpg"
+    srcset="/images/photo-640w.jpg 640w, /images/photo-1280w.jpg 1280w, /images/photo.jpg 1600w"
+    sizes="100vw"
+    width="1600"
+    height="1067"
+    alt=""
+    loading="lazy"
+    decoding="async"
+    style="background: url(data:image/webp;base64,…) center / cover no-repeat"
+  />
+</picture>
+```
+
+- The browser takes the first `<source>` whose format it supports, so AVIF goes first; the `<img>` carries the format every browser opens.
+- `srcset` with `w` descriptors and `sizes` let the browser pick the smallest file that is sharp enough for the layout and the screen.
+- `width` and `height` let the page reserve the space before the image arrives, so the layout does not jump.
+- File names are percent-encoded: a space or a comma in a name would otherwise break `srcset`.
+- `alt` is left empty on purpose: only a person can describe the picture. For the main image at the top of a page, remove `loading="lazy"` and add `fetchpriority="high"`.
+- The placeholder is a data: URL, so a site with a Content-Security-Policy needs `data:` in `img-src`.
 
 ## How the quality is found
 
@@ -162,6 +200,9 @@ The logic lives in plain TypeScript modules, so it is tested without a browser:
 - quality presets per codec, output file names
 - jobs and the settings fingerprint: unused settings do not mark results as outdated
 - the images store: result order, replacing a result, ignoring results for removed images, putting images back in the queue, resetting an image whose work was cancelled
+- smaller copies: which widths are made, sizes and names; resizing with the real WebAssembly scaler keeps the colour and the transparency
+- the placeholder: a tiny WebP data URL, 16 pixels on the longest side, none for transparent images
+- the markup: sources and fallback, srcset and sizes, a plain img for one format, path and encoded names, the placeholder, escaping, and that a browser parses it as intended; the index page in the ZIP
 - the pool size from cores and memory; progress of an image and of the batch; totals per image and per format; the ZIP: unique names regardless of case, files stored byte for byte, its name
 - the comparison view's geometry: fitting without enlarging small images, zooming so the pixel under the cursor stays put, panning that never opens a gap, zoom levels, wheel deltas from mice and trackpads
 - which version to show and flipping through images with wrap-around
@@ -181,21 +222,23 @@ src/
   batch/         pool size, progress, totals and the ZIP
   codecs/        codec calls, quality presets, output names, JPEG flattening
   compare/       zoom and pan geometry, picking the version to show
-  quality/       SSIM, the sample, the quality search and the goals
   components/
     compare/     the comparison view and its stage with the divider
     feedback/    notices, the overlay shown while dragging files
     images/      drop zone, image list, cards and their results
     layout/      header, logo, theme and language menus, bottom bar
-    settings/    settings panel: output formats and quality
+    settings/    settings panel: output formats, quality and sizes for the web
+    web/         the markup dialog
   composables/   theme and language sync, adding files, window-wide drop, the compression queue
   compress/      jobs for the current settings and their fingerprint
   i18n/          vue-i18n setup, EN/RU messages, Russian plural rules
   images/        which files are accepted, sizes, changes and durations for people
   plugins/       Vuetify setup
-  settings/      output formats and quality goals
+  quality/       SSIM, the sample, the quality search and the goals
+  settings/      output formats, quality goals and widths
   stores/        Pinia: images, settings, preferences, notices, UI
   theme/         light and dark palettes
+  web/           picture markup and the index page for the ZIP
   worker/        the encoding worker, its messages and the page-side client
   icons.ts       every icon the app uses, in one place
 ```
@@ -207,7 +250,7 @@ src/
 3. ~~Before and after comparison: slider, shared zoom and pan, 100% view~~ ✓
 4. ~~Smart quality: SSIM in TypeScript, a binary search on a full-resolution sample, quality goals~~ ✓
 5. ~~Batches: a pool of workers, queue, progress, pause, total savings, ZIP download~~ ✓
-6. Ready for the web: several widths, `<picture>` markup, `width` and `height`, LQIP
+6. ~~Ready for the web: several widths, `<picture>` markup, `width` and `height`, LQIP~~ ✓
 7. Convenience: paste from the clipboard, drop folders, shortcuts, metadata removal with correct rotation
 8. PWA and polish: offline, install, "Open with", link preview, accessibility audit, Lighthouse
 
