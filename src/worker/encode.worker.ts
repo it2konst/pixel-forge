@@ -1,11 +1,19 @@
 import { encode } from '@/codecs/encode'
 import { FORMAT_INFO } from '@/codecs/formats'
 import { MAX_PIXELS, flattenOnWhite, type Pixels } from '@/codecs/pixels'
+import { resizePixels } from '@/codecs/resize'
+import { scaledHeight, variantWidths } from '@/settings/widths'
 import { buildSample, sampleRects } from '@/quality/sample'
 import { searchQuality } from '@/quality/search'
 import { SsimReference, toPlanes } from '@/quality/ssim'
 import { QUALITY_RANGE, SEARCH_TOLERANCE, TARGET_SCORES } from '@/quality/targets'
-import type { EncodeErrorCode, EncodeJob, EncodeMessage, EncodeRequest } from './protocol'
+import type {
+  EncodedVariant,
+  EncodeErrorCode,
+  EncodeJob,
+  EncodeMessage,
+  EncodeRequest,
+} from './protocol'
 
 /**
  * The worker's global scope. The app is type-checked with the DOM library,
@@ -150,27 +158,70 @@ async function run(
   }
 }
 
+/**
+ * Smaller copies of the image, made once and shared by every format: the
+ * resize is the same whatever the codec.
+ */
+function resizer(image: Pixels) {
+  const copies = new Map<number, Promise<Pixels>>()
+  return (width: number) => {
+    let copy = copies.get(width)
+    if (!copy) {
+      copy = resizePixels(image, width, scaledHeight(width, image))
+      copies.set(width, copy)
+    }
+    return copy
+  }
+}
+
+/** Every requested smaller copy in one format, at the quality the full size got. */
+async function encodeVariants(
+  image: Pixels,
+  job: EncodeJob,
+  quality: number | null,
+  widths: number[],
+  resized: ReturnType<typeof resizer>,
+): Promise<EncodedVariant[]> {
+  const variants: EncodedVariant[] = []
+  for (const width of variantWidths(widths, image.width)) {
+    const pixels = await resized(width)
+    variants.push({
+      width,
+      height: pixels.height,
+      buffer: await encode(job.format, pixels, quality),
+    })
+  }
+  return variants
+}
+
 scope.addEventListener('message', async (event) => {
-  const { id, file, jobs } = event.data
+  const { id, file, jobs, widths } = event.data
   let current: EncodeJob | undefined
   try {
     const image = await decode(file)
     post({ type: 'decoded', id, width: image.width, height: image.height })
     const context = searchContext(image)
+    const resized = resizer(image)
 
     for (const job of jobs) {
       current = job
       post({ type: 'started', id, format: job.format })
       const start = performance.now()
       let encoded: Encoded
+      let variants: EncodedVariant[]
       try {
         encoded = await run(id, image, job, context)
+        // The quality found for the full size serves the smaller copies too.
+        variants = await encodeVariants(image, job, encoded.quality, widths, resized)
       } catch {
         throw new CodedError('encode')
       }
       const ms = Math.round(performance.now() - start)
       // Transferred, not copied: the worker gives the bytes away.
-      post({ type: 'result', id, format: job.format, ms, ...encoded }, [encoded.buffer])
+      post({ type: 'result', id, format: job.format, ms, variants, ...encoded }, [
+        encoded.buffer,
+        ...variants.map((v) => v.buffer),
+      ])
     }
     post({ type: 'done', id })
   } catch (error) {

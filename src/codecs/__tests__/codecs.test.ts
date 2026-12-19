@@ -9,7 +9,9 @@ import { init as initAvif } from '@jsquash/avif/encode'
 import { init as initJpeg } from '@jsquash/jpeg/encode'
 import { init as initWebp } from '@jsquash/webp/encode'
 import { init as initOxipng } from '@jsquash/oxipng/optimise'
+import { initResize } from '@jsquash/resize'
 import { encode } from '../encode'
+import { resizePixels } from '../resize'
 import type { Pixels } from '../pixels'
 
 const require = createRequire(import.meta.url)
@@ -22,6 +24,7 @@ beforeAll(async () => {
     initJpeg(await compile('jpeg/codec/enc/mozjpeg_enc.wasm')),
     initWebp(await compile('webp/codec/enc/webp_enc_simd.wasm')),
     initOxipng(await compile('oxipng/codec/pkg/squoosh_oxipng_bg.wasm')),
+    initResize(await compile('resize/lib/resize/pkg/squoosh_resize_bg.wasm')),
   ])
 }, 30_000)
 
@@ -104,5 +107,29 @@ describe('codecs', () => {
     const copy = image.data.slice()
     await encode('jpeg', image, 75)
     expect(image.data).toEqual(copy)
+  })
+})
+
+describe('resizing', () => {
+  it('scales to the requested size', async () => {
+    const out = await resizePixels(sample(160, 120), 80, 60)
+    expect([out.width, out.height, out.data.length]).toEqual([80, 60, 80 * 60 * 4])
+  })
+
+  it('keeps the overall colour', async () => {
+    const image = sample(160, 120)
+    const out = await resizePixels(image, 40, 30)
+    const mean = (p: Pixels, c: number) => {
+      let sum = 0
+      for (let i = c; i < p.data.length; i += 4) sum += p.data[i]!
+      return sum / (p.width * p.height)
+    }
+    for (const c of [0, 1, 2]) expect(Math.abs(mean(out, c) - mean(image, c))).toBeLessThan(6)
+  })
+
+  it('keeps transparent areas transparent', async () => {
+    const out = await resizePixels(sample(160, 120, true), 40, 30)
+    // The left half of the sample is fully transparent.
+    expect(out.data[(15 * 40 + 2) * 4 + 3]).toBe(0)
   })
 })

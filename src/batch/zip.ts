@@ -1,5 +1,5 @@
 import { zipSync, type Zippable } from 'fflate'
-import { outputName } from '@/codecs/formats'
+import { outputName, variantName } from '@/codecs/formats'
 import type { ImageItem } from '@/stores/images'
 
 /**
@@ -21,7 +21,10 @@ export interface ZipEntry {
   blob: Blob
 }
 
-/** Every result of every finished image, in list order, with names that cannot collide. */
+/**
+ * Every result of every finished image and its smaller copies, in list
+ * order, with names that cannot collide.
+ */
 export function zipEntries(
   items: readonly Pick<ImageItem, 'status' | 'name' | 'results'>[],
 ): ZipEntry[] {
@@ -29,10 +32,13 @@ export function zipEntries(
   return items
     .filter((item) => item.status === 'done')
     .flatMap((item) =>
-      item.results.map((result) => ({
-        name: uniqueName(outputName(item.name, result.format), used),
-        blob: result.blob,
-      })),
+      item.results.flatMap((result) => [
+        { name: uniqueName(outputName(item.name, result.format), used), blob: result.blob },
+        ...result.variants.map((variant) => ({
+          name: uniqueName(variantName(item.name, result.format, variant.width), used),
+          blob: variant.blob,
+        })),
+      ]),
     )
 }
 

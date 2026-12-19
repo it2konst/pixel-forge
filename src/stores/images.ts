@@ -6,6 +6,16 @@ import type { EncodeErrorCode } from '@/worker/protocol'
 
 export type ImageStatus = 'waiting' | 'working' | 'done' | 'error'
 
+/** A smaller copy of a result, for `srcset`. */
+export interface OutputVariant {
+  width: number
+  height: number
+  blob: Blob
+  size: number
+  /** blob: URL; revoked with its result. */
+  url: string
+}
+
 /** One compressed version of an image. */
 export interface OutputResult {
   format: OutputFormat
@@ -19,8 +29,15 @@ export interface OutputResult {
   score: number | null
   /** Qualities the search tried; 0 when there was no search. */
   probes: number
-  /** Time for the search and the final encode, in milliseconds. */
+  /** Smaller copies at the same quality, narrowest first; empty when none were asked for. */
+  variants: readonly OutputVariant[]
+  /** Time for the search and every encode of this format, in milliseconds. */
   ms: number
+}
+
+/** A result as the worker delivers it, before it gets its URLs. */
+export type NewResult = Omit<OutputResult, 'url' | 'variants'> & {
+  variants: Omit<OutputVariant, 'url'>[]
 }
 
 export interface ImageItem {
@@ -55,7 +72,10 @@ export interface ImageItem {
 }
 
 const revokeResults = (item: ImageItem) => {
-  for (const result of item.results) URL.revokeObjectURL(result.url)
+  for (const result of item.results) {
+    URL.revokeObjectURL(result.url)
+    for (const variant of result.variants) URL.revokeObjectURL(variant.url)
+  }
 }
 
 /** The images the user added, in the order they came. */
@@ -97,9 +117,13 @@ export const useImagesStore = defineStore('images', () => {
   }
 
   /** Stores a finished result. Returns false if the image is gone. */
-  function addResult(id: number, result: Omit<OutputResult, 'url'>): boolean {
+  function addResult(id: number, result: NewResult): boolean {
     if (!items.value.some((item) => item.id === id)) return false
-    const full: OutputResult = { ...result, url: URL.createObjectURL(result.blob) }
+    const full: OutputResult = {
+      ...result,
+      url: URL.createObjectURL(result.blob),
+      variants: result.variants.map((v) => ({ ...v, url: URL.createObjectURL(v.blob) })),
+    }
     const order = (r: OutputResult) => OUTPUT_FORMATS.indexOf(r.format)
     patch(id, (item) => ({
       results: [...item.results.filter((r) => r.format !== result.format), full].sort(

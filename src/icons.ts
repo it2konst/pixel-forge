@@ -19,6 +19,7 @@ export {
   mdiImageBrokenVariant as iconBroken,
   mdiImagePlusOutline as iconAddImages,
   mdiMagnifyMinusOutline as iconZoomOut,
+  mdiMonitorCellphone as iconSizes,
   mdiPause as iconPause,
   mdiPlay as iconResume,
   mdiMagnifyPlusOutline as iconZoomIn,

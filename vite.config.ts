@@ -15,7 +15,13 @@ export default defineConfig({
   // breaks if Vite pre-bundles them, and they split into chunks inside the
   // worker, which needs ES module workers.
   optimizeDeps: {
-    exclude: ['@jsquash/avif', '@jsquash/jpeg', '@jsquash/oxipng', '@jsquash/webp'],
+    exclude: [
+      '@jsquash/avif',
+      '@jsquash/jpeg',
+      '@jsquash/oxipng',
+      '@jsquash/resize',
+      '@jsquash/webp',
+    ],
   },
   worker: {
     format: 'es',

@@ -53,6 +53,14 @@ const progress = computed(() => {
     : t('results.encoding', { format })
 })
 
+/** "Sizes: 640 · 1280 · 1600 px" when smaller copies were made. */
+const sizes = computed(() => {
+  const variants = props.item.results[0]?.variants ?? []
+  if (!variants.length || !props.item.width) return ''
+  const list = [...variants.map((v) => v.width), props.item.width].join(' · ')
+  return t('sizes.list', { list })
+})
+
 const errorText = computed(() => {
   const { error, errorFormat } = props.item
   if (!error) return ''
@@ -85,6 +93,8 @@ const errorText = computed(() => {
         </a>
       </li>
     </ul>
+
+    <p v-if="sizes" class="results__sizes">{{ sizes }}</p>
 
     <p v-if="item.status === 'working'" class="results__progress" role="status">
       <v-progress-circular indeterminate size="14" width="2" color="primary" />
@@ -185,6 +195,12 @@ const errorText = computed(() => {
   margin: 0;
   min-height: 24px;
   font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.results__sizes {
+  margin: 0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 .results__bar {

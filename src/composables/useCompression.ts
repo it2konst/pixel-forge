@@ -41,7 +41,8 @@ export function useCompression() {
         }))
         break
       case 'result': {
-        const blob = new Blob([message.buffer], { type: FORMAT_INFO[message.format].mime })
+        const { mime } = FORMAT_INFO[message.format]
+        const blob = new Blob([message.buffer], { type: mime })
         images.addResult(id, {
           format: message.format,
           blob,
@@ -49,6 +50,10 @@ export function useCompression() {
           quality: message.quality,
           score: message.score,
           probes: message.probes,
+          variants: message.variants.map(({ width, height, buffer }) => {
+            const variant = new Blob([buffer], { type: mime })
+            return { width, height, blob: variant, size: variant.size }
+          }),
           ms: message.ms,
         })
         break
@@ -76,7 +81,8 @@ export function useCompression() {
       jobCount: jobs.length,
       probeCount: 0,
     }))
-    const outcome = await encoder.run({ id: item.id, file: item.file, jobs }, apply)
+    const widths = [...settings.requestedWidths]
+    const outcome = await encoder.run({ id: item.id, file: item.file, jobs, widths }, apply)
     // Cancelled: back in the queue (does nothing if the image was removed).
     if (outcome === 'cancelled') images.reset(item.id)
     fill()

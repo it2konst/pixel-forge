@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PRESETS } from '@/codecs/presets'
-import { jobsFor, jobsKey } from '../jobs'
+import { jobsFor, jobsKey, settingsKey } from '../jobs'
 
 describe('jobs', () => {
   it('asks lossy formats to search for the goal, starting from their preset', () => {
@@ -43,5 +43,13 @@ describe('settings fingerprint', () => {
     // The goal searches per image, so its results differ from a fixed number.
     const goal = jobsKey(jobsFor(['avif'], 'balanced', 75))
     expect(jobsKey(jobsFor(['avif'], 'manual', PRESETS.avif.balanced))).not.toBe(goal)
+  })
+})
+
+describe('fingerprint with widths', () => {
+  it('adds the widths only when copies are made', () => {
+    const jobs = jobsFor(['avif'], 'balanced', 75)
+    expect(settingsKey(jobs, [])).toBe('avif:balanced')
+    expect(settingsKey(jobs, [640, 1280])).toBe('avif:balanced|w:640,1280')
   })
 })

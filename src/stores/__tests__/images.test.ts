@@ -12,6 +12,7 @@ const result = (format: 'avif' | 'webp' | 'jpeg' | 'png', size = 10) => ({
   quality: format === 'png' ? null : 50,
   score: null,
   probes: 0,
+  variants: [],
   ms: 5,
 })
 

@@ -17,6 +17,15 @@ export interface EncodeRequest {
   id: number
   file: Blob
   jobs: EncodeJob[]
+  /** Widths for smaller copies of every format; those not below the image's own are skipped. */
+  widths: number[]
+}
+
+/** A smaller copy of a result, for `srcset`. */
+export interface EncodedVariant {
+  width: number
+  height: number
+  buffer: ArrayBuffer
 }
 
 export type EncodeErrorCode = 'decode' | 'too-large' | 'encode' | 'crashed'
@@ -39,7 +48,9 @@ export type EncodeMessage =
       score: number | null
       /** How many qualities the search tried; 0 when there was no search. */
       probes: number
-      /** Time for the search and the final encode, in milliseconds. */
+      /** Smaller copies at the same quality, narrowest first. */
+      variants: EncodedVariant[]
+      /** Time for the search and every encode of this format, in milliseconds. */
       ms: number
     }
   | { type: 'done'; id: number }

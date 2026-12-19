@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { useLocalStorage } from '@vueuse/core'
 import { computed } from 'vue'
-import { jobsFor, jobsKey } from '@/compress/jobs'
+import { jobsFor, settingsKey } from '@/compress/jobs'
+import { parseWidths } from '@/settings/widths'
 import {
   DEFAULT_FORMATS,
   DEFAULT_MANUAL_QUALITY,
@@ -22,13 +23,32 @@ export const useSettingsStore = defineStore('settings', () => {
   const target = persisted('target', DEFAULT_TARGET, isOneOf(QUALITY_TARGETS))
   const manualQuality = persisted('quality', DEFAULT_MANUAL_QUALITY, isIntIn(1, 100))
 
+  /** Whether to also make smaller copies for `srcset`, and at which widths. */
+  const responsive = useLocalStorage('pf:responsive', false, { writeDefaults: false })
+  const widths = useLocalStorage<number[]>('pf:widths', parseWidths(null), {
+    serializer: { read: parseWidths, write: (value) => value.join(',') },
+    writeDefaults: false,
+  })
+
   /** What to make from each image right now, and its fingerprint. */
   const jobs = computed(() => jobsFor(formats.value, target.value, manualQuality.value))
-  const key = computed(() => jobsKey(jobs.value))
+  /** Widths to request; empty when responsive copies are off. */
+  const requestedWidths = computed(() => (responsive.value ? widths.value : []))
+  const key = computed(() => settingsKey(jobs.value, requestedWidths.value))
 
   function toggle(format: OutputFormat) {
     formats.value = toggleFormat(formats.value, format)
   }
 
-  return { formats, target, manualQuality, jobs, key, toggle }
+  return {
+    formats,
+    target,
+    manualQuality,
+    responsive,
+    widths,
+    requestedWidths,
+    jobs,
+    key,
+    toggle,
+  }
 })

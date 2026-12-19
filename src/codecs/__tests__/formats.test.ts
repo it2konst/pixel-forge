@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { outputName } from '../formats'
+import { outputName, variantName } from '../formats'
 import { PRESETS, qualityFor } from '../presets'
 
 describe('output names', () => {
@@ -15,6 +15,13 @@ describe('output names', () => {
 
   it('keeps names that start with a dot', () => {
     expect(outputName('.hidden', 'avif')).toBe('.hidden.avif')
+  })
+})
+
+describe('names of smaller copies', () => {
+  it('add the width the way srcset writes it', () => {
+    expect(variantName('photo.jpeg', 'avif', 640)).toBe('photo-640w.avif')
+    expect(variantName('my.trip.png', 'jpeg', 1280)).toBe('my.trip-1280w.jpg')
   })
 })
 

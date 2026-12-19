@@ -33,32 +33,37 @@ describe('archive', () => {
       status: 'done' as const,
       name: 'cat.png',
       results: [
-        { format: 'avif', blob: blob('A1') },
-        { format: 'webp', blob: blob('W1') },
+        { format: 'avif', blob: blob('A1'), variants: [{ width: 640, blob: blob('A1s') }] },
+        { format: 'webp', blob: blob('W1'), variants: [] },
       ] as never,
     },
     {
       status: 'working' as const,
       name: 'busy.jpg',
-      results: [{ format: 'avif', blob: blob('X') }] as never,
+      results: [{ format: 'avif', blob: blob('X'), variants: [] }] as never,
     },
     // Same name from another folder.
     {
       status: 'done' as const,
       name: 'cat.jpg',
-      results: [{ format: 'avif', blob: blob('A2') }] as never,
+      results: [{ format: 'avif', blob: blob('A2'), variants: [] }] as never,
     },
   ]
 
-  it('lists every result of finished images, with names that cannot collide', () => {
-    expect(zipEntries(items).map((e) => e.name)).toEqual(['cat.avif', 'cat.webp', 'cat (2).avif'])
+  it('lists every result of finished images and their smaller copies, with names that cannot collide', () => {
+    expect(zipEntries(items).map((e) => e.name)).toEqual([
+      'cat.avif',
+      'cat-640w.avif',
+      'cat.webp',
+      'cat (2).avif',
+    ])
   })
 
   it('stores the files byte for byte', async () => {
     const zip = await buildZip(zipEntries(items))
     expect(zip.type).toBe('application/zip')
     const files = unzipSync(new Uint8Array(await zip.arrayBuffer()))
-    expect(Object.keys(files)).toEqual(['cat.avif', 'cat.webp', 'cat (2).avif'])
+    expect(Object.keys(files)).toEqual(['cat.avif', 'cat-640w.avif', 'cat.webp', 'cat (2).avif'])
     expect(new TextDecoder().decode(files['cat (2).avif'])).toBe('A2')
   })
 

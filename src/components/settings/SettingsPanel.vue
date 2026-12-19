@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useEventListener } from '@vueuse/core'
-import { iconFormats, iconQuality } from '@/icons'
+import { iconFormats, iconQuality, iconSizes } from '@/icons'
 import { useUiStore } from '@/stores/ui'
 import PanelSection from './PanelSection.vue'
 import FormatPicker from './FormatPicker.vue'
 import QualityPicker from './QualityPicker.vue'
+import SizesPicker from './SizesPicker.vue'
 
 const ui = useUiStore()
 const { smAndDown } = useDisplay()
@@ -40,6 +41,10 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
 
     <PanelSection :title="$t('settings.quality')" :icon="iconQuality">
       <QualityPicker />
+    </PanelSection>
+
+    <PanelSection :title="$t('settings.sizes')" :icon="iconSizes">
+      <SizesPicker />
     </PanelSection>
   </v-navigation-drawer>
 </template>

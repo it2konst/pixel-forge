@@ -22,6 +22,7 @@ export default {
     title: 'Settings',
     formats: 'Output formats',
     quality: 'Quality',
+    sizes: 'For the web',
   },
   formats: {
     avif: {
@@ -41,6 +42,13 @@ export default {
       hint: 'Lossless, for screenshots and graphics.',
     },
     note: 'Each image is saved in every format you pick. At least one stays on.',
+  },
+  sizes: {
+    toggle: 'Smaller copies for srcset',
+    hint: 'Every format is also saved at the widths below, when they are smaller than the image. Browsers then load only the size they need.',
+    widths: 'Widths, px',
+    widthsHint: 'The full-size image is always kept as the largest. Nothing is enlarged.',
+    list: 'Sizes: {list} px',
   },
   quality: {
     high: {

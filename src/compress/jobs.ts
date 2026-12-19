@@ -30,3 +30,10 @@ export const jobsFor = (
  */
 export const jobsKey = (jobs: readonly EncodeJob[]): string =>
   jobs.map((job) => `${job.format}:${job.target ?? job.quality ?? '-'}`).join(',')
+
+/**
+ * The fingerprint of everything that changes the files: the jobs and, when
+ * smaller copies are made, their widths ("avif:balanced|w:640,1280").
+ */
+export const settingsKey = (jobs: readonly EncodeJob[], widths: readonly number[]): string =>
+  widths.length ? `${jobsKey(jobs)}|w:${widths.join(',')}` : jobsKey(jobs)
