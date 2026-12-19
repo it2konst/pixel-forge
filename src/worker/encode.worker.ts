@@ -1,6 +1,7 @@
 import { encode } from '@/codecs/encode'
 import { FORMAT_INFO } from '@/codecs/formats'
 import { MAX_PIXELS, flattenOnWhite, type Pixels } from '@/codecs/pixels'
+import { makePlaceholder, type Shrink } from '@/codecs/placeholder'
 import { resizePixels } from '@/codecs/resize'
 import { scaledHeight, variantWidths } from '@/settings/widths'
 import { buildSample, sampleRects } from '@/quality/sample'
@@ -158,6 +159,21 @@ async function run(
   }
 }
 
+/** The browser's own scaler: plenty for a 16-pixel placeholder, and fast even on 40 megapixels. */
+const shrink: Shrink = async (image, width, height) => {
+  const bitmap = await createImageBitmap(image as ImageData, {
+    resizeWidth: width,
+    resizeHeight: height,
+    resizeQuality: 'high',
+    premultiplyAlpha: 'none',
+  })
+  const canvas = new OffscreenCanvas(width, height)
+  const context = canvas.getContext('2d')!
+  context.drawImage(bitmap, 0, 0)
+  bitmap.close()
+  return context.getImageData(0, 0, width, height)
+}
+
 /**
  * Smaller copies of the image, made once and shared by every format: the
  * resize is the same whatever the codec.
@@ -202,6 +218,10 @@ scope.addEventListener('message', async (event) => {
     post({ type: 'decoded', id, width: image.width, height: image.height })
     const context = searchContext(image)
     const resized = resizer(image)
+
+    // A nice extra: if it fails, the markup simply goes without one.
+    const placeholder = await makePlaceholder(image, shrink).catch(() => null)
+    if (placeholder) post({ type: 'placeholder', id, url: placeholder })
 
     for (const job of jobs) {
       current = job

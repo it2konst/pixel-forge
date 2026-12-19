@@ -31,11 +31,13 @@ export interface EncodedVariant {
 export type EncodeErrorCode = 'decode' | 'too-large' | 'encode' | 'crashed'
 
 /**
- * Worker → page, in this order: decoded; for each job started, any number
+ * Worker → page, in this order: decoded; a placeholder unless the image is
+ * transparent; for each job started, any number
  * of probes while searching, then its result; finally done.
  */
 export type EncodeMessage =
   | { type: 'decoded'; id: number; width: number; height: number }
+  | { type: 'placeholder'; id: number; url: string }
   | { type: 'started'; id: number; format: OutputFormat }
   | { type: 'probe'; id: number; format: OutputFormat; quality: number; score: number }
   | {

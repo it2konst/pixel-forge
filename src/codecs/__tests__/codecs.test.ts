@@ -12,6 +12,7 @@ import { init as initOxipng } from '@jsquash/oxipng/optimise'
 import { initResize } from '@jsquash/resize'
 import { encode } from '../encode'
 import { resizePixels } from '../resize'
+import { makePlaceholder, toBase64 } from '../placeholder'
 import type { Pixels } from '../pixels'
 
 const require = createRequire(import.meta.url)
@@ -131,5 +132,35 @@ describe('resizing', () => {
     const out = await resizePixels(sample(160, 120, true), 40, 30)
     // The left half of the sample is fully transparent.
     expect(out.data[(15 * 40 + 2) * 4 + 3]).toBe(0)
+  })
+})
+
+describe('placeholder', () => {
+  it('is a tiny WebP inlined as a data URL', async () => {
+    const url = await makePlaceholder(sample(160, 120), resizePixels)
+    expect(url).toMatch(/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/)
+    expect(url!.length).toBeLessThan(800)
+  })
+
+  it('keeps the longest side at 16 pixels, whatever the shape', async () => {
+    const sizes: [number, number][] = []
+    const spy = async (image: Pixels, width: number, height: number) => {
+      sizes.push([width, height])
+      return resizePixels(image, width, height)
+    }
+    await makePlaceholder(sample(400, 100), spy)
+    await makePlaceholder(sample(30, 600), spy)
+    expect(sizes).toEqual([
+      [16, 4],
+      [1, 16],
+    ])
+  })
+
+  it('is skipped for transparent images, where it would show through', async () => {
+    expect(await makePlaceholder(sample(64, 64, true), resizePixels)).toBeNull()
+  })
+
+  it('encodes bytes as base64', () => {
+    expect(toBase64(new Uint8Array([104, 105, 255]))).toBe('aGn/')
   })
 })

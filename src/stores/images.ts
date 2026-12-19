@@ -54,6 +54,8 @@ export interface ImageItem {
   /** Known once the worker has decoded the image. */
   width?: number
   height?: number
+  /** A tiny blurred data: URL to show while the image loads; none for transparent images. */
+  placeholder?: string
   /** In the order of the output formats. */
   results: readonly OutputResult[]
   /** The format being encoded right now. */
