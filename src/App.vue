@@ -14,6 +14,7 @@ import ImageList from '@/components/images/ImageList.vue'
 import AppNotice from '@/components/feedback/AppNotice.vue'
 import DropOverlay from '@/components/feedback/DropOverlay.vue'
 import CompareDialog from '@/components/compare/CompareDialog.vue'
+import MarkupDialog from '@/components/web/MarkupDialog.vue'
 
 useThemeSync()
 useLocaleSync()
@@ -40,6 +41,7 @@ useCompression()
     <AppNotice />
     <DropOverlay :active="dragging" />
     <CompareDialog />
+    <MarkupDialog />
   </v-app>
 </template>
 

@@ -19,5 +19,8 @@ export const useUiStore = defineStore('ui', () => {
     compareId.value = null
   }
 
-  return { settingsOpen, compareId, compareFormat, openCompare, closeCompare }
+  /** The image whose HTML markup is shown, if any. */
+  const markupId = ref<number | null>(null)
+
+  return { settingsOpen, compareId, compareFormat, openCompare, closeCompare, markupId }
 })

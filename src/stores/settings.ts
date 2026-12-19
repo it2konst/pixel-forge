@@ -30,6 +30,11 @@ export const useSettingsStore = defineStore('settings', () => {
     writeDefaults: false,
   })
 
+  /** Markup options. They change only the HTML, never the files. */
+  const sizesAttribute = useLocalStorage('pf:sizes', '100vw', { writeDefaults: false })
+  const pathPrefix = useLocalStorage('pf:prefix', '', { writeDefaults: false })
+  const placeholder = useLocalStorage('pf:placeholder', true, { writeDefaults: false })
+
   /** What to make from each image right now, and its fingerprint. */
   const jobs = computed(() => jobsFor(formats.value, target.value, manualQuality.value))
   /** Widths to request; empty when responsive copies are off. */
@@ -47,6 +52,9 @@ export const useSettingsStore = defineStore('settings', () => {
     responsive,
     widths,
     requestedWidths,
+    sizesAttribute,
+    pathPrefix,
+    placeholder,
     jobs,
     key,
     toggle,

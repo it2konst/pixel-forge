@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { iconBroken, iconCompare, iconRemove } from '@/icons'
+import { iconBroken, iconCode, iconCompare, iconRemove } from '@/icons'
 import { formatBytes } from '@/images/format'
 import type { ImageItem } from '@/stores/images'
 import { useUiStore } from '@/stores/ui'
@@ -49,6 +49,16 @@ const meta = computed(() => {
         <h2 class="image-card__name" :title="item.name">{{ item.name }}</h2>
         <p class="image-card__meta">{{ meta }}</p>
       </div>
+      <v-btn
+        v-if="comparable && item.status === 'done'"
+        :icon="iconCode"
+        :aria-label="$t('markup.open', { name: item.name })"
+        :title="$t('markup.title')"
+        size="small"
+        density="comfortable"
+        class="image-card__remove"
+        @click="ui.markupId = item.id"
+      />
       <v-btn
         :icon="iconRemove"
         :aria-label="$t('images.remove', { name: item.name })"

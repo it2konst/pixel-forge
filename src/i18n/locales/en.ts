@@ -147,6 +147,34 @@ export default {
     zipHint: 'Every compressed file in one ZIP',
     progress: 'Progress',
   },
+  markup: {
+    open: 'HTML for {name}',
+    title: 'HTML for your site',
+    close: 'Close',
+    prefix: 'Path to the files',
+    prefixHint: 'Where you will put the files, such as /images/. Empty means next to the page.',
+    sizes: 'sizes',
+    sizesHint: 'How wide the image is shown, so the browser picks the right file.',
+    sizesOff: 'Turn on smaller copies in "For the web" to use srcset and sizes.',
+    placeholder: 'Blurred placeholder while loading',
+    placeholderHint: 'A few hundred bytes inlined as the background of the img.',
+    placeholderNone:
+      'No blurred placeholder: this image has transparency, and the placeholder would show through it.',
+    code: 'HTML code',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyFailed: 'Could not copy. Select the code and copy it by hand.',
+    tipAlt:
+      'Fill in alt: describe the picture for people who cannot see it, or leave it empty if it is decorative.',
+    tipLcp:
+      'For the main image at the top of the page, remove loading="lazy" and add fetchpriority="high".',
+    tipFiles: '"Download all" gives every file named in this code.',
+  },
+  zipPage: {
+    title: 'Images from pixel-forge',
+    intro:
+      'Every image shown through its own markup, with the code to copy. Your browser picks the format and size it supports.',
+  },
   summary: {
     total: '{n} image, {size} | {n} images, {size}',
     saved: '{best} ({change}) in the best format',

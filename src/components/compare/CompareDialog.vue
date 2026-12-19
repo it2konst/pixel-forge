@@ -17,6 +17,7 @@ import { neighbour, pickResult } from '@/compare/pick'
 import { formatBytes, formatChange, formatScore } from '@/images/format'
 import { useImagesStore } from '@/stores/images'
 import { useUiStore } from '@/stores/ui'
+import { useReturnFocus } from '@/composables/useReturnFocus'
 import CompareStage from './CompareStage.vue'
 
 const images = useImagesStore()
@@ -25,8 +26,6 @@ const { t, locale } = useI18n()
 const { xs } = useDisplay()
 
 const stage = ref<InstanceType<typeof CompareStage>>()
-/** Focus goes back here when the view closes: usually the card that opened it. */
-let opener: HTMLElement | null = null
 const scale = ref(1)
 const split = ref(0.5)
 
@@ -43,14 +42,7 @@ const open = computed({
   },
 })
 
-watch(open, (value) => {
-  if (value) {
-    opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  } else if (opener?.isConnected) {
-    // After the dialog's own focus handling, which would send it to <body>.
-    requestAnimationFrame(() => opener?.focus())
-  }
-})
+useReturnFocus(open)
 
 // The image lost its results (compressed again) or was removed: nothing to show.
 watch(item, (value) => {

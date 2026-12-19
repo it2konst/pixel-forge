@@ -43,13 +43,15 @@ export function zipEntries(
 }
 
 /**
- * The archive. Entries are stored, not deflated: AVIF, WebP, JPEG and PNG
+ * The archive. Images are stored, not deflated: AVIF, WebP, JPEG and PNG
  * are compressed already, so deflate would cost time and save nothing.
+ * Text files such as index.html are deflated.
  */
 export async function buildZip(entries: readonly ZipEntry[]): Promise<Blob> {
   const files: Zippable = {}
   for (const entry of entries) {
-    files[entry.name] = [new Uint8Array(await entry.blob.arrayBuffer()), { level: 0 }]
+    const text = entry.blob.type.startsWith('text/')
+    files[entry.name] = [new Uint8Array(await entry.blob.arrayBuffer()), { level: text ? 6 : 0 }]
   }
   return new Blob([zipSync(files)], { type: 'application/zip' })
 }
