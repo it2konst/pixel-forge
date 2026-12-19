@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from 'vue'
 import { useThemeSync } from '@/composables/useThemeMode'
 import { useLocaleSync } from '@/composables/useLocale'
 import { useImageIntake } from '@/composables/useImageIntake'
@@ -13,8 +14,11 @@ import DropZone from '@/components/images/DropZone.vue'
 import ImageList from '@/components/images/ImageList.vue'
 import AppNotice from '@/components/feedback/AppNotice.vue'
 import DropOverlay from '@/components/feedback/DropOverlay.vue'
-import CompareDialog from '@/components/compare/CompareDialog.vue'
-import MarkupDialog from '@/components/web/MarkupDialog.vue'
+
+// The dialogs are needed only after images are compressed, so they load in
+// their own chunk and stay out of the first download.
+const CompareDialog = defineAsyncComponent(() => import('@/components/compare/CompareDialog.vue'))
+const MarkupDialog = defineAsyncComponent(() => import('@/components/web/MarkupDialog.vue'))
 
 useThemeSync()
 useLocaleSync()
