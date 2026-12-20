@@ -10,13 +10,17 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 
 ![pixel-forge in light and dark themes](docs/screenshots/overview.png)
 
-> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. The quality is found for every image and format by measuring SSIM, several images are compressed at once, a full-screen view compares each result with the original, and every image comes with smaller copies for `srcset` and ready `<picture>` markup. Paste, folders and shortcuts arrive in the next stage of the [roadmap](#roadmap).
+> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. The quality is found for every image and format by measuring SSIM, several images are compressed at once, a full-screen view compares each result with the original, and every image comes with smaller copies for `srcset` and ready `<picture>` markup. Images can be pasted or added a folder at a time, the list has keyboard shortcuts, and every card says which metadata was left out. Offline use and installing as an app come in the last stage of the [roadmap](#roadmap).
 
 ## Features
 
 **Ready**
 
 - Add images with the file picker or by dropping them anywhere in the window, many at once
+- Paste an image from the clipboard (a screenshot, a picture copied in a browser) with `Ctrl+V`; it gets a name with the date and time
+- Pick or drop a whole folder: images in its subfolders are found too and added in natural order (photo 2 before photo 10), hidden and system files are skipped, at most 500 files per folder
+- Keyboard shortcuts for the list and a help dialog with all of them, opened with `?` or the keyboard button in the header
+- No metadata in the results: EXIF (camera, date taken, location), XMP and colour profiles are never copied. Every finished card says what the original carried and was removed, with the location marked; photos turned by their EXIF rotation come out upright, the colours converted to sRGB
 - JPEG, PNG, WebP, AVIF, GIF and BMP up to 50 MB each; anything else is skipped with a short note that says why (SVG points to svg-forge)
 - A card for every image: preview over a checkerboard, so transparency is visible, format and size; the bottom bar shows the total
 - Compression with the WebAssembly codecs from Squoosh (libavif, libwebp, MozJPEG, Oxipng) in a Web Worker, so the page never freezes
@@ -48,7 +52,6 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 
 **Planned**
 
-- Paste from the clipboard, drop folders, keyboard shortcuts, metadata removal
 - Offline support and install as an app (PWA)
 
 ## Privacy and security
@@ -56,6 +59,7 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 - Everything happens in the browser: no server, no accounts, no analytics, no cookies.
 - Your images are read from your disk into the page and nowhere else. Decoding and encoding run in a Web Worker on your device. Previews and results use local `blob:` URLs, released when an image is removed.
 - Only the settings, theme and language are kept, in `localStorage`.
+- The results carry pixels only. Metadata of the original is read just to tell you what was dropped; nothing of it is written into any file.
 - `v-html` is forbidden by the lint config, so file names are never injected as raw HTML.
 - The deployed site sends a strict CSP: scripts, fonts and connections are limited to its own origin. The only addition is `'wasm-unsafe-eval'`, which lets the browser compile the codecs' WebAssembly and still forbids `eval` in JavaScript.
 
@@ -151,6 +155,20 @@ Each codec runs single-threaded; the parallelism comes from the pool. Threads in
 
 ## Keyboard
 
+In the image list (`Cmd` instead of `Ctrl` on a Mac):
+
+| Keys                    | Action                   |
+| ----------------------- | ------------------------ |
+| `Ctrl+O`                | Add images               |
+| `Ctrl+Shift+O`          | Add a folder             |
+| `Ctrl+V`                | Paste an image           |
+| `Ctrl+S`                | Download all as ZIP      |
+| `P`                     | Pause or resume          |
+| `Delete` or `Backspace` | Remove the focused image |
+| `?`                     | All shortcuts            |
+
+Shortcuts without `Ctrl` are ignored while typing in a field.
+
 In the comparison view:
 
 | Keys                   | Action                                                                  |
@@ -203,6 +221,9 @@ The logic lives in plain TypeScript modules, so it is tested without a browser:
 - smaller copies: which widths are made, sizes and names; resizing with the real WebAssembly scaler keeps the colour and the transparency
 - the placeholder: a tiny WebP data URL, 16 pixels on the longest side, none for transparent images
 - the markup: sources and fallback, srcset and sizes, a plain img for one format, path and encoded names, the placeholder, escaping, and that a browser parses it as intended; the index page in the ZIP
+- metadata: camera, date, rotation and location from EXIF in both byte orders, XMP and colour profiles in JPEG, PNG and WebP, broken files
+- folders: subfolders, natural order, hidden files skipped, the 500 file limit, unreadable entries; names of pasted images
+- shortcuts: matching with Ctrl or Cmd, letters in either case, symbols typed with Shift, how they are written on a Mac and elsewhere
 - the pool size from cores and memory; progress of an image and of the batch; totals per image and per format; the ZIP: unique names regardless of case, files stored byte for byte, its name
 - the comparison view's geometry: fitting without enlarging small images, zooming so the pixel under the cursor stays put, panning that never opens a gap, zoom levels, wheel deltas from mice and trackpads
 - which version to show and flipping through images with wrap-around
@@ -229,11 +250,12 @@ src/
     layout/      header, logo, theme and language menus, bottom bar
     settings/    settings panel: output formats, quality and sizes for the web
     web/         the markup dialog
-  composables/   theme and language sync, adding files, window-wide drop, the compression queue
+  composables/   theme and language sync, adding files, drop, paste, shortcuts, the compression queue
   compress/      jobs for the current settings and their fingerprint
   i18n/          vue-i18n setup, EN/RU messages, Russian plural rules
-  images/        which files are accepted, sizes, changes and durations for people
+  images/        accepted files, pasting, folders, the metadata reader, sizes and durations for people
   plugins/       Vuetify setup
+  shortcuts/     the list's keyboard shortcuts, shared by the handler and the help dialog
   quality/       SSIM, the sample, the quality search and the goals
   settings/      output formats, quality goals and widths
   stores/        Pinia: images, settings, preferences, notices, UI
@@ -251,7 +273,7 @@ src/
 4. ~~Smart quality: SSIM in TypeScript, a binary search on a full-resolution sample, quality goals~~ ✓
 5. ~~Batches: a pool of workers, queue, progress, pause, total savings, ZIP download~~ ✓
 6. ~~Ready for the web: several widths, `<picture>` markup, `width` and `height`, LQIP~~ ✓
-7. Convenience: paste from the clipboard, drop folders, shortcuts, metadata removal with correct rotation
+7. ~~Convenience: paste from the clipboard, drop folders, shortcuts, metadata removal with correct rotation~~ ✓
 8. PWA and polish: offline, install, "Open with", link preview, accessibility audit, Lighthouse
 
 ## Author
