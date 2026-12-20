@@ -5,9 +5,12 @@ import { iconAddImages } from '@/icons'
 import { INPUT_FORMATS, MAX_FILE_BYTES } from '@/images/accept'
 import { formatBytes } from '@/images/format'
 
-defineEmits<{ pick: [] }>()
+defineEmits<{ pick: []; pickFolder: [] }>()
 
 const { locale } = useI18n()
+
+/** Cmd on Apple devices, Ctrl elsewhere. */
+const pasteKeys = /Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318V' : 'Ctrl+V'
 
 /** "JPEG, PNG, WebP, AVIF, GIF or BMP, up to 50 MB each", in the current language. */
 const hint = computed(() => ({
@@ -24,7 +27,11 @@ const hint = computed(() => ({
     <v-btn color="primary" variant="flat" size="large" @click="$emit('pick')">
       {{ $t('intake.choose') }}
     </v-btn>
+    <v-btn variant="text" size="small" class="drop-zone__folder" @click="$emit('pickFolder')">
+      {{ $t('intake.chooseFolder') }}
+    </v-btn>
     <p class="drop-zone__hint">{{ $t('intake.hint', hint) }}</p>
+    <p class="drop-zone__hint drop-zone__paste">{{ $t('intake.paste', { keys: pasteKeys }) }}</p>
   </section>
 </template>
 
@@ -55,6 +62,12 @@ const hint = computed(() => ({
 }
 .drop-zone__or {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.drop-zone__folder {
+  margin-top: -2px;
+}
+.drop-zone__paste {
+  margin-top: 0;
 }
 .drop-zone__hint {
   max-width: 40ch;

@@ -1,10 +1,14 @@
 import { ref } from 'vue'
 import { useEventListener } from '@vueuse/core'
+import { collectFiles, type EntryLike } from '@/images/folders'
 import { useImageIntake } from './useImageIntake'
 
 const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false
 
-/** Dropping files anywhere in the window adds them; an overlay shows while dragging. */
+/**
+ * Dropping files or folders anywhere in the window adds them; an overlay
+ * shows while dragging. Folders are walked to any depth.
+ */
 export function useFileDrop() {
   const intake = useImageIntake()
   const dragging = ref(false)
@@ -31,13 +35,21 @@ export function useFileDrop() {
     if (!depth) dragging.value = false
   })
 
-  useEventListener(window, 'drop', (event: DragEvent) => {
-    if (!hasFiles(event)) return
+  useEventListener(window, 'drop', async (event: DragEvent) => {
+    if (!hasFiles(event) || !event.dataTransfer) return
     event.preventDefault()
     depth = 0
     dragging.value = false
-    const files = event.dataTransfer?.files
-    if (files?.length) intake.add(files)
+    // Entries must be taken now: the drop data is gone once the handler returns.
+    const entries = [...event.dataTransfer.items]
+      .map((item) => item.webkitGetAsEntry?.() as EntryLike | null)
+      .filter((entry): entry is EntryLike => !!entry)
+    if (entries.some((entry) => entry.isDirectory)) {
+      const { files, truncated } = await collectFiles(entries)
+      intake.add(files, truncated)
+    } else if (event.dataTransfer.files.length) {
+      intake.add(event.dataTransfer.files)
+    }
   })
 
   return { dragging }

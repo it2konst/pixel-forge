@@ -5,6 +5,7 @@ import { useLocaleSync } from '@/composables/useLocale'
 import { useImageIntake } from '@/composables/useImageIntake'
 import { useFileDrop } from '@/composables/useFileDrop'
 import { useCompression } from '@/composables/useCompression'
+import { usePaste } from '@/composables/usePaste'
 import { useImagesStore } from '@/stores/images'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import SummaryBar from '@/components/layout/SummaryBar.vue'
@@ -26,6 +27,7 @@ const images = useImagesStore()
 const intake = useImageIntake()
 const { dragging } = useFileDrop()
 useCompression()
+usePaste()
 </script>
 
 <template>
@@ -39,7 +41,7 @@ useCompression()
     <v-main class="app-main">
       <ImageList v-if="images.items.length" @pick="intake.pick" />
       <div v-else class="app-main__empty">
-        <DropZone @pick="intake.pick" />
+        <DropZone @pick="intake.pick" @pick-folder="intake.pickFolder" />
       </div>
     </v-main>
     <AppNotice />
