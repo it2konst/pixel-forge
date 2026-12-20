@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, markRaw, shallowRef } from 'vue'
 import { fileKey, inputFormat, sortIncoming, type Sorted } from '@/images/accept'
 import { OUTPUT_FORMATS, type OutputFormat } from '@/settings/options'
+import type { MetadataReport } from '@/images/metadata'
 import type { EncodeErrorCode } from '@/worker/protocol'
 
 export type ImageStatus = 'waiting' | 'working' | 'done' | 'error'
@@ -56,6 +57,8 @@ export interface ImageItem {
   height?: number
   /** A tiny blurred data: URL to show while the image loads; none for transparent images. */
   placeholder?: string
+  /** What the original carried besides pixels; none of it reaches the results. */
+  metadata?: MetadataReport
   /** In the order of the output formats. */
   results: readonly OutputResult[]
   /** The format being encoded right now. */

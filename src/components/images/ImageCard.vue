@@ -6,6 +6,7 @@ import { formatBytes } from '@/images/format'
 import type { ImageItem } from '@/stores/images'
 import { useUiStore } from '@/stores/ui'
 import ImageResults from './ImageResults.vue'
+import MetadataNote from './MetadataNote.vue'
 
 const props = defineProps<{ item: ImageItem }>()
 defineEmits<{ remove: [] }>()
@@ -48,6 +49,7 @@ const meta = computed(() => {
       <div class="image-card__text">
         <h2 class="image-card__name" :title="item.name">{{ item.name }}</h2>
         <p class="image-card__meta">{{ meta }}</p>
+        <MetadataNote v-if="item.metadata && item.status === 'done'" :report="item.metadata" />
       </div>
       <v-btn
         v-if="comparable && item.status === 'done'"

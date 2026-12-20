@@ -4,6 +4,7 @@ import { MAX_PIXELS, flattenOnWhite, type Pixels } from '@/codecs/pixels'
 import { makePlaceholder, type Shrink } from '@/codecs/placeholder'
 import { resizePixels } from '@/codecs/resize'
 import { scaledHeight, variantWidths } from '@/settings/widths'
+import { METADATA_BYTES, readMetadata } from '@/images/metadata'
 import { buildSample, sampleRects } from '@/quality/sample'
 import { searchQuality } from '@/quality/search'
 import { SsimReference, toPlanes } from '@/quality/ssim'
@@ -214,6 +215,10 @@ scope.addEventListener('message', async (event) => {
   const { id, file, jobs, widths } = event.data
   let current: EncodeJob | undefined
   try {
+    // Only to report what the compressed files leave out: none of it is copied.
+    const head = new Uint8Array(await file.slice(0, METADATA_BYTES).arrayBuffer())
+    post({ type: 'metadata', id, report: readMetadata(head) })
+
     const image = await decode(file)
     post({ type: 'decoded', id, width: image.width, height: image.height })
     const context = searchContext(image)

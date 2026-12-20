@@ -31,6 +31,9 @@ export function useCompression() {
       case 'decoded':
         images.patch(id, () => ({ width: message.width, height: message.height }))
         break
+      case 'metadata':
+        images.patch(id, () => ({ metadata: message.report }))
+        break
       case 'placeholder':
         images.patch(id, () => ({ placeholder: message.url }))
         break
