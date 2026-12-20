@@ -178,6 +178,28 @@ export default {
     intro:
       'Every image shown through its own markup, with the code to copy. Your browser picks the format and size it supports.',
   },
+  shortcuts: {
+    title: 'Keyboard shortcuts',
+    close: 'Close',
+    list: 'Image list',
+    compare: 'Comparison',
+    actions: {
+      paste: 'Paste images from the clipboard',
+      open: 'Choose images',
+      openFolder: 'Choose a folder',
+      downloadAll: 'Download all as ZIP',
+      pause: 'Pause or resume',
+      remove: 'Remove the focused image',
+      help: 'Show this list',
+    },
+    compareActions: {
+      flip: 'Previous or next image (on the divider: move it)',
+      zoom: 'Zoom in or out',
+      actual: 'Actual size (100%)',
+      fit: 'Fit to screen',
+      close: 'Close',
+    },
+  },
   summary: {
     total: '{n} image, {size} | {n} images, {size}',
     saved: '{best} ({change}) in the best format',

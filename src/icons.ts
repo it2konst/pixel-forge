@@ -20,6 +20,7 @@ export {
   mdiGithub as iconGithub,
   mdiImageBrokenVariant as iconBroken,
   mdiImagePlusOutline as iconAddImages,
+  mdiKeyboardOutline as iconKeyboard,
   mdiMagnifyMinusOutline as iconZoomOut,
   mdiMonitorCellphone as iconSizes,
   mdiPause as iconPause,

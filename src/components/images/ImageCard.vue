@@ -28,7 +28,7 @@ const meta = computed(() => {
 </script>
 
 <template>
-  <article class="image-card">
+  <article class="image-card" :data-image-id="item.id">
     <component
       :is="comparable ? 'button' : 'div'"
       class="image-card__preview"

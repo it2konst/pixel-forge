@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
-import { iconGithub, iconSettings } from '@/icons'
+import { iconGithub, iconKeyboard, iconSettings } from '@/icons'
 import { useUiStore } from '@/stores/ui'
 import AppLogo from './AppLogo.vue'
 import LanguageMenu from './LanguageMenu.vue'
@@ -29,6 +29,14 @@ const REPO_URL = 'https://github.com/it2konst/pixel-forge'
       :icon="iconGithub"
       :aria-label="$t('header.source')"
       size="small"
+    />
+    <v-btn
+      v-if="!smAndDown"
+      :icon="iconKeyboard"
+      :aria-label="$t('shortcuts.title')"
+      :title="`${$t('shortcuts.title')} (?)`"
+      size="small"
+      @click="ui.helpOpen = true"
     />
     <LanguageMenu />
     <ThemeMenu />

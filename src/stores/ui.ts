@@ -22,5 +22,16 @@ export const useUiStore = defineStore('ui', () => {
   /** The image whose HTML markup is shown, if any. */
   const markupId = ref<number | null>(null)
 
-  return { settingsOpen, compareId, compareFormat, openCompare, closeCompare, markupId }
+  /** The keyboard shortcuts dialog. */
+  const helpOpen = ref(false)
+
+  return {
+    settingsOpen,
+    compareId,
+    compareFormat,
+    openCompare,
+    closeCompare,
+    markupId,
+    helpOpen,
+  }
 })

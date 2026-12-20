@@ -6,6 +6,7 @@ import { useImageIntake } from '@/composables/useImageIntake'
 import { useFileDrop } from '@/composables/useFileDrop'
 import { useCompression } from '@/composables/useCompression'
 import { usePaste } from '@/composables/usePaste'
+import { useShortcuts } from '@/composables/useShortcuts'
 import { useImagesStore } from '@/stores/images'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import SummaryBar from '@/components/layout/SummaryBar.vue'
@@ -20,6 +21,9 @@ import DropOverlay from '@/components/feedback/DropOverlay.vue'
 // their own chunk and stay out of the first download.
 const CompareDialog = defineAsyncComponent(() => import('@/components/compare/CompareDialog.vue'))
 const MarkupDialog = defineAsyncComponent(() => import('@/components/web/MarkupDialog.vue'))
+const ShortcutsDialog = defineAsyncComponent(
+  () => import('@/components/layout/ShortcutsDialog.vue'),
+)
 
 useThemeSync()
 useLocaleSync()
@@ -28,6 +32,7 @@ const intake = useImageIntake()
 const { dragging } = useFileDrop()
 useCompression()
 usePaste()
+useShortcuts()
 </script>
 
 <template>
@@ -48,6 +53,7 @@ usePaste()
     <DropOverlay :active="dragging" />
     <CompareDialog />
     <MarkupDialog />
+    <ShortcutsDialog />
   </v-app>
 </template>
 
