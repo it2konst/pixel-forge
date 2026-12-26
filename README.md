@@ -10,11 +10,9 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 
 ![pixel-forge in light and dark themes](docs/screenshots/overview.png)
 
-> **Work in progress.** Compression works: AVIF, WebP, JPEG and PNG right in the browser, with sizes before and after and downloads. The quality is found for every image and format by measuring SSIM, several images are compressed at once, a full-screen view compares each result with the original, and every image comes with smaller copies for `srcset` and ready `<picture>` markup. Images can be pasted or added a folder at a time, the list has keyboard shortcuts, and every card says which metadata was left out. Offline use and installing as an app come in the last stage of the [roadmap](#roadmap).
+All eight stages of the [roadmap](#roadmap) are done. Lighthouse scores 95 for performance on a throttled phone and 100 on a desktop, and 100 for accessibility, best practices and SEO.
 
 ## Features
-
-**Ready**
 
 - Add images with the file picker or by dropping them anywhere in the window, many at once
 - Paste an image from the clipboard (a screenshot, a picture copied in a browser) with `Ctrl+V`; it gets a name with the date and time
@@ -46,19 +44,19 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 - A full-screen comparison: the original and a compressed version split by a divider you drag or move with the keyboard, zoom up to 1600% with the wheel, a pinch or buttons, pan by dragging, one click to 100% or to fit. Both halves always zoom and pan together, and from 200% pixels are drawn crisp, where artefacts show
 - Switch between the compressed versions and flip through images without leaving the comparison; the chosen format is kept, so like is compared with like
 - Checked with axe: no WCAG issues in either theme; focus returns to the card after the comparison closes
+- Works offline: after the first visit the whole app, codecs included, is stored on the device, and compression needs no network
+- Install as an app from the header button in Chrome and Edge, or from the share menu in Safari. A new version waits until you reload, so it never interrupts a batch
+- Open with pixel-forge: once installed in Chrome or Edge, it is offered for images in the system's Open with menu
+- A link preview card for messengers and social sites
 - Strict Content-Security-Policy on deploy
 
 ![Comparing an AVIF with the original at 400%](docs/screenshots/compare.png)
-
-**Planned**
-
-- Offline support and install as an app (PWA)
 
 ## Privacy and security
 
 - Everything happens in the browser: no server, no accounts, no analytics, no cookies.
 - Your images are read from your disk into the page and nowhere else. Decoding and encoding run in a Web Worker on your device. Previews and results use local `blob:` URLs, released when an image is removed.
-- Only the settings, theme and language are kept, in `localStorage`.
+- Only the settings, theme and language are kept, in `localStorage`. The service worker stores the app's own files for offline use, never your images.
 - The results carry pixels only. Metadata of the original is read just to tell you what was dropped; nothing of it is written into any file.
 - `v-html` is forbidden by the lint config, so file names are never injected as raw HTML.
 - The deployed site sends a strict CSP: scripts, fonts and connections are limited to its own origin. The only addition is `'wasm-unsafe-eval'`, which lets the browser compile the codecs' WebAssembly and still forbids `eval` in JavaScript.
@@ -77,6 +75,7 @@ Written from scratch with Vue 3 and TypeScript. Part of a small series of browse
 | Quality   | ESLint (flat config), Prettier, vue-tsc                     |
 | Tests     | Vitest, GitHub Actions CI                                   |
 | Packages  | pnpm                                                        |
+| Offline   | vite-plugin-pwa with Workbox                                |
 | Hosting   | Vercel                                                      |
 
 ## How compression works
@@ -182,6 +181,20 @@ In the comparison view:
 
 Double click zooms to 100% at that spot, and back to fit.
 
+## Offline and installing
+
+A service worker downloads the app on the first visit: about 5.7 MB, most of it the AVIF encoder. After that pixel-forge opens and compresses with no network. The codecs also ship builds that use threads; those need a cross-origin isolated page, never load here, and are left out of the download (the build puts them in `assets/threads`).
+
+A new release is installed in the background. A notice then offers to reload, and says the list will be cleared if it has images; nothing reloads on its own. Open tabs check for a release every hour.
+
+In Chrome and Edge the header shows an install button when the browser allows it. The installed app registers for JPEG, PNG, WebP, AVIF, GIF and BMP in the system's Open with menu; the files arrive through the File Handling API (`window.launchQueue`).
+
+The link preview uses absolute URLs, taken from `VITE_SITE_URL` in `.env`. Change it if the site is deployed to another domain.
+
+## Performance
+
+The app's own code, Vue with its companions and Vuetify are separate chunks (76, 156 and 306 KB before compression), and the codecs load only when the first image arrives. The dialogs and, on phones, the settings drawer are built the first time they open. Lighthouse, measured on the production build with compression: performance 95 on a throttled phone and 100 on a desktop; accessibility, best practices and SEO 100.
+
 ## Getting started
 
 Requires Node.js 22.15 or newer and pnpm 10.
@@ -233,6 +246,8 @@ The logic lives in plain TypeScript modules, so it is tested without a browser:
 - Russian plural forms (1 файл, 2 файла, 5 файлов, 11 файлов, 21 файл)
 - messages: the same keys and placeholders in both languages, the right number of plural forms, no long dashes
 - the language picked on the first visit
+- the install prompt: kept instead of the browser's banner, prompts once, hidden after installing; files opened with the app, skipping folders and unreadable files
+- building a hidden part on first use and keeping it
 
 CI runs lint, the format check, the tests and the production build on every push and pull request.
 
@@ -255,6 +270,7 @@ src/
   i18n/          vue-i18n setup, EN/RU messages, Russian plural rules
   images/        accepted files, pasting, folders, the metadata reader, sizes and durations for people
   plugins/       Vuetify setup
+  pwa/           install prompt, update notice, files opened with the app
   shortcuts/     the list's keyboard shortcuts, shared by the handler and the help dialog
   quality/       SSIM, the sample, the quality search and the goals
   settings/      output formats, quality goals and widths
@@ -274,7 +290,7 @@ src/
 5. ~~Batches: a pool of workers, queue, progress, pause, total savings, ZIP download~~ ✓
 6. ~~Ready for the web: several widths, `<picture>` markup, `width` and `height`, LQIP~~ ✓
 7. ~~Convenience: paste from the clipboard, drop folders, shortcuts, metadata removal with correct rotation~~ ✓
-8. PWA and polish: offline, install, "Open with", link preview, accessibility audit, Lighthouse
+8. ~~PWA and polish: offline, install, "Open with", link preview, accessibility audit, Lighthouse~~ ✓
 
 ## Author
 
@@ -282,7 +298,7 @@ Made by [it2konst](https://github.com/it2konst). Issues and suggestions are welc
 
 ## Credits
 
-The photos in the screenshot: the coffee cup (Rachel Michetti) and Chelsea the cat (Stefan van der Walt), both CC0, and the DSCOVR launch by SpaceX, public domain, all from the scikit-image sample data. The other images are drawn for the tests.
+The photos in the screenshots: the coffee cup (Rachel Michetti) and Chelsea the cat (Stefan van der Walt), both CC0, the DSCOVR launch by SpaceX and the Hubble Deep Field by NASA, public domain, all from the scikit-image sample data. The other images are drawn for the tests.
 
 ## License
 
