@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useEventListener } from '@vueuse/core'
 import { iconFormats, iconQuality, iconSizes } from '@/icons'
+import { useLatch } from '@/composables/useLatch'
 import { useUiStore } from '@/stores/ui'
 import PanelSection from './PanelSection.vue'
 import FormatPicker from './FormatPicker.vue'
@@ -17,6 +18,10 @@ const open = computed({
   get: () => !smAndDown.value || ui.settingsOpen,
   set: (value) => (ui.settingsOpen = value),
 })
+
+// On phones and tablets the panel starts closed, so its controls are built
+// when it first opens instead of slowing down the start.
+const built = useLatch(() => open.value)
 
 // The drawer covers the page on phones; Esc closes it, like a dialog.
 useEventListener(document, 'keydown', (event: KeyboardEvent) => {
@@ -35,16 +40,18 @@ useEventListener(document, 'keydown', (event: KeyboardEvent) => {
     :aria-label="$t('settings.title')"
     tag="aside"
   >
-    <PanelSection :title="$t('settings.formats')" :icon="iconFormats">
-      <FormatPicker />
-    </PanelSection>
+    <template v-if="built">
+      <PanelSection :title="$t('settings.formats')" :icon="iconFormats">
+        <FormatPicker />
+      </PanelSection>
 
-    <PanelSection :title="$t('settings.quality')" :icon="iconQuality">
-      <QualityPicker />
-    </PanelSection>
+      <PanelSection :title="$t('settings.quality')" :icon="iconQuality">
+        <QualityPicker />
+      </PanelSection>
 
-    <PanelSection :title="$t('settings.sizes')" :icon="iconSizes">
-      <SizesPicker />
-    </PanelSection>
+      <PanelSection :title="$t('settings.sizes')" :icon="iconSizes">
+        <SizesPicker />
+      </PanelSection>
+    </template>
   </v-navigation-drawer>
 </template>

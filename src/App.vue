@@ -7,7 +7,9 @@ import { useFileDrop } from '@/composables/useFileDrop'
 import { useCompression } from '@/composables/useCompression'
 import { usePaste } from '@/composables/usePaste'
 import { useShortcuts } from '@/composables/useShortcuts'
+import { useLatch } from '@/composables/useLatch'
 import { useImagesStore } from '@/stores/images'
+import { useUiStore } from '@/stores/ui'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import SummaryBar from '@/components/layout/SummaryBar.vue'
 import TotalSize from '@/components/layout/TotalSize.vue'
@@ -20,8 +22,8 @@ import UpdateNotice from '@/components/feedback/UpdateNotice.vue'
 import { useInstallPrompt } from '@/pwa/install'
 import { listenForLaunches } from '@/pwa/launch'
 
-// The dialogs are needed only after images are compressed, so they load in
-// their own chunk and stay out of the first download.
+// The dialogs load in their own chunks and are built the first time they
+// open, which keeps both the first download and the start-up work small.
 const CompareDialog = defineAsyncComponent(() => import('@/components/compare/CompareDialog.vue'))
 const MarkupDialog = defineAsyncComponent(() => import('@/components/web/MarkupDialog.vue'))
 const ShortcutsDialog = defineAsyncComponent(
@@ -31,6 +33,10 @@ const ShortcutsDialog = defineAsyncComponent(
 useThemeSync()
 useLocaleSync()
 const images = useImagesStore()
+const ui = useUiStore()
+const compareUsed = useLatch(() => ui.compareId !== null)
+const markupUsed = useLatch(() => ui.markupId !== null)
+const helpUsed = useLatch(() => ui.helpOpen)
 const intake = useImageIntake()
 const { dragging } = useFileDrop()
 useCompression()
@@ -58,9 +64,9 @@ listenForLaunches(window.launchQueue, (files) => intake.add(files))
     <AppNotice />
     <UpdateNotice />
     <DropOverlay :active="dragging" />
-    <CompareDialog />
-    <MarkupDialog />
-    <ShortcutsDialog />
+    <CompareDialog v-if="compareUsed" />
+    <MarkupDialog v-if="markupUsed" />
+    <ShortcutsDialog v-if="helpUsed" />
   </v-app>
 </template>
 
