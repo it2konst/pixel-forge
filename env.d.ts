@@ -7,6 +7,19 @@ interface BeforeInstallPromptEvent extends Event {
   readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
+/** Files opened with an installed app (File Handling API, Chromium). */
+interface LaunchParams {
+  readonly files?: readonly FileSystemFileHandle[]
+}
+
+interface LaunchQueue {
+  setConsumer(consumer: (params: LaunchParams) => void): void
+}
+
+interface Window {
+  readonly launchQueue?: LaunchQueue
+}
+
 interface WindowEventMap {
   beforeinstallprompt: BeforeInstallPromptEvent
 }

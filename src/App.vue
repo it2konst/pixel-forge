@@ -18,6 +18,7 @@ import AppNotice from '@/components/feedback/AppNotice.vue'
 import DropOverlay from '@/components/feedback/DropOverlay.vue'
 import UpdateNotice from '@/components/feedback/UpdateNotice.vue'
 import { useInstallPrompt } from '@/pwa/install'
+import { listenForLaunches } from '@/pwa/launch'
 
 // The dialogs are needed only after images are compressed, so they load in
 // their own chunk and stay out of the first download.
@@ -37,6 +38,7 @@ usePaste()
 useShortcuts()
 // Started here, at once: the browser may offer installing before the header needs it.
 useInstallPrompt()
+listenForLaunches(window.launchQueue, (files) => intake.add(files))
 </script>
 
 <template>

@@ -60,6 +60,22 @@ export default defineConfig({
             label: 'The same on a phone',
           },
         ],
+        // "Open with" for installed apps in Chromium browsers; the files
+        // arrive through window.launchQueue (useLaunchQueue).
+        file_handlers: [
+          {
+            action: '/',
+            accept: {
+              'image/jpeg': ['.jpg', '.jpeg', '.jfif'],
+              'image/png': ['.png'],
+              'image/webp': ['.webp'],
+              'image/avif': ['.avif'],
+              'image/gif': ['.gif'],
+              'image/bmp': ['.bmp'],
+            },
+          },
+        ],
+        launch_handler: { client_mode: 'focus-existing' },
       },
       workbox: {
         // Everything the app needs offline, codecs included. The threaded
@@ -71,7 +87,6 @@ export default defineConfig({
           'assets/avif_enc_mt.worker-*',
           'assets/workerHelpers.worker-*',
           'screenshots/**',
-          'social.png',
         ],
         // The AVIF encoder alone is 3.5 MB.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
