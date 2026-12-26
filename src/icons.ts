@@ -22,6 +22,7 @@ export {
   mdiImagePlusOutline as iconAddImages,
   mdiKeyboardOutline as iconKeyboard,
   mdiMagnifyMinusOutline as iconZoomOut,
+  mdiMonitorArrowDown as iconInstall,
   mdiMonitorCellphone as iconSizes,
   mdiPause as iconPause,
   mdiPlay as iconResume,

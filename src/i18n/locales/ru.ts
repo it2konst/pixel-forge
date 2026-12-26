@@ -204,6 +204,16 @@ export default {
       close: 'Закрыть',
     },
   },
+  pwa: {
+    install: 'Установить приложение',
+    installed:
+      'pixel-forge установлен. Его можно открыть из списка приложений, даже без интернета.',
+    offlineReady: 'pixel-forge теперь работает без интернета.',
+    updateReady: 'Готова новая версия pixel-forge.',
+    updateClears: 'После перезагрузки список изображений очистится.',
+    reload: 'Перезагрузить',
+    later: 'Позже',
+  },
   metadata: {
     removed: 'Удалено: {list}',
     location: 'геолокация',

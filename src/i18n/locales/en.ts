@@ -200,6 +200,15 @@ export default {
       close: 'Close',
     },
   },
+  pwa: {
+    install: 'Install app',
+    installed: 'pixel-forge is installed. Open it from your apps, even offline.',
+    offlineReady: 'pixel-forge now works offline.',
+    updateReady: 'A new version of pixel-forge is ready.',
+    updateClears: 'Reloading clears the image list.',
+    reload: 'Reload',
+    later: 'Later',
+  },
   metadata: {
     removed: 'Removed: {list}',
     location: 'location',

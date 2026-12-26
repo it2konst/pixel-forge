@@ -3,6 +3,7 @@ import { useDisplay } from 'vuetify'
 import { iconGithub, iconKeyboard, iconSettings } from '@/icons'
 import { useUiStore } from '@/stores/ui'
 import AppLogo from './AppLogo.vue'
+import InstallButton from './InstallButton.vue'
 import LanguageMenu from './LanguageMenu.vue'
 import ThemeMenu from './ThemeMenu.vue'
 
@@ -21,6 +22,7 @@ const REPO_URL = 'https://github.com/it2konst/pixel-forge'
 
     <v-spacer />
 
+    <InstallButton />
     <v-btn
       v-if="!xs"
       :href="REPO_URL"

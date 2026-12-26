@@ -16,6 +16,8 @@ import DropZone from '@/components/images/DropZone.vue'
 import ImageList from '@/components/images/ImageList.vue'
 import AppNotice from '@/components/feedback/AppNotice.vue'
 import DropOverlay from '@/components/feedback/DropOverlay.vue'
+import UpdateNotice from '@/components/feedback/UpdateNotice.vue'
+import { useInstallPrompt } from '@/pwa/install'
 
 // The dialogs are needed only after images are compressed, so they load in
 // their own chunk and stay out of the first download.
@@ -33,6 +35,8 @@ const { dragging } = useFileDrop()
 useCompression()
 usePaste()
 useShortcuts()
+// Started here, at once: the browser may offer installing before the header needs it.
+useInstallPrompt()
 </script>
 
 <template>
@@ -50,6 +54,7 @@ useShortcuts()
       </div>
     </v-main>
     <AppNotice />
+    <UpdateNotice />
     <DropOverlay :active="dragging" />
     <CompareDialog />
     <MarkupDialog />
