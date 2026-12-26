@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/it2konst/pixel-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/it2konst/pixel-forge/actions/workflows/ci.yml)
 
+**Live demo: [pixel-forge-two-lemon.vercel.app](https://pixel-forge-two-lemon.vercel.app)**
+
 A smart image optimizer that runs entirely in the browser. Instead of a quality slider you pick a goal, such as "visually lossless", and pixel-forge looks for the smallest AVIF, WebP or JPEG that still meets it. It handles a whole batch at once and gives you files in several widths plus ready `<picture>` markup for your site. Images stay on your device and are never uploaded anywhere.
 
 Written from scratch with Vue 3 and TypeScript. Part of a small series of browser tools, next to [svg-forge](https://github.com/it2konst/svg-forge) for SVG and [canvas-forge](https://github.com/it2konst/canvas-forge) for drawing.
